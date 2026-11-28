@@ -39,7 +39,7 @@
     #loader.asking #qual { display: block; }
     #loader.asking .track, #loader.asking #load-label { display: none; }
     #qual h3 { margin: 0 0 10px; font: 600 14px var(--body); opacity: 0.85; }
-    #qual .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #qual .opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     #qual button { position: relative; cursor: pointer; text-align: start; padding: 14px 14px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); }
     #qual button:hover, #qual button:focus-visible { border-color: var(--gold); background: rgba(226, 176, 74, 0.12); outline: none; }
     #qual button b { display: block; font: 700 17px var(--head); letter-spacing: var(--track); color: var(--gold); margin-bottom: 4px; }
@@ -47,7 +47,12 @@
     #qual button i { display: none; position: absolute; top: -9px; inset-inline-end: 10px; font: normal 500 10.5px var(--body); padding: 2px 8px; border-radius: 9px; background: var(--gold); color: #1a130d; }
     #qual button.rec { border-color: var(--gold); }
     #qual button.rec i { display: block; }
-    @media (max-width: 380px) { #qual .opts { grid-template-columns: 1fr; } }
+    /* phones: one option per row, name beside the description */
+    @media (max-width: 560px) {
+      #qual .opts { grid-template-columns: 1fr; gap: 9px; }
+      #qual button { display: grid; grid-template-columns: 5.2em 1fr; align-items: center; gap: 10px; padding: 11px 12px; }
+      #qual button b { margin: 0; font-size: 16px; }
+    }
     #lost { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(20, 14, 9, 0.92); }
     #lost.on { display: grid; }
     #lost .box { width: min(420px, calc(100vw - 40px)); text-align: center; }
@@ -76,7 +81,7 @@
     #loader .box { position: relative; padding: 22px 22px 20px; border-radius: 14px; background: rgba(20, 14, 9, 0.55); border: 1px solid rgba(226, 176, 74, 0.22); backdrop-filter: blur(3px); box-sizing: border-box; }
     @media (max-width: 1100px) { #loader { background-image: url(./loading-1100.webp); } }
     #loader.done { opacity: 0; pointer-events: none; }
-    #loader .box { width: min(480px, calc(100vw - 32px)); text-align: center; }
+    #loader .box { width: min(600px, calc(100vw - 32px)); text-align: center; }
     #loader h2 { font: 700 28px var(--head); letter-spacing: 0.12em; margin: 0 0 6px; color: var(--gold); }
     #loader .sub { font-size: 13px; opacity: 0.75; margin-bottom: 22px; }
     #loader .track { height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
@@ -149,8 +154,9 @@
     <div id="qual">
       <h3 data-i18n="qual.choose">Choose graphics quality</h3>
       <div class="opts">
-        <button data-q="high"><i data-i18n="qual.rec">Recommended</i><b data-i18n="qual.high">Normal</b><span data-i18n="qual.highD"></span></button>
-        <button data-q="low"><i data-i18n="qual.rec">Recommended</i><b data-i18n="qual.low">Light</b><span data-i18n="qual.lowD"></span></button>
+        <button data-q="high"><i data-i18n="qual.rec">Recommended</i><b data-i18n="qual.high">High</b><span data-i18n="qual.highD"></span></button>
+        <button data-q="medium"><i data-i18n="qual.rec">Recommended</i><b data-i18n="qual.medium">Medium</b><span data-i18n="qual.mediumD"></span></button>
+        <button data-q="low"><i data-i18n="qual.rec">Recommended</i><b data-i18n="qual.low">Low</b><span data-i18n="qual.lowD"></span></button>
       </div>
     </div>
     <div class="track"><div id="load-bar"></div></div>

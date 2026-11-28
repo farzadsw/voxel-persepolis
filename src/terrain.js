@@ -40,8 +40,9 @@ export class Terrain {
 
   // Coarse 4 m voxel ring around the detailed world: the range continues north/south,
   // far hills close the western horizon, fields fill the Marvdasht plain.
-  buildOuter(ext = { x0: -1800, x1: 1500, y0: -1500, y1: 1600 }) {
-    const S = 4, g = new VoxelGrid(S);
+  // S = block size: 4 m normally, 8 m on the Low tier (about 4x fewer triangles)
+  buildOuter(ext = { x0: -1800, x1: 1500, y0: -1500, y1: 1600 }, S = 4) {
+    const g = new VoxelGrid(S);
     const W = { x0: this.x0, x1: this.x0 + this.w, y0: this.y0, y1: this.y0 + this.h };
     for (let y = ext.y0; y < ext.y1; y += S) for (let x = ext.x0; x < ext.x1; x += S) {
       if (x >= W.x0 && x + S <= W.x1 && y >= W.y0 && y + S <= W.y1) continue;

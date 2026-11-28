@@ -36,8 +36,10 @@
 
 - Loading screen background: the owner's overview screenshot, as `public/loading-1920.webp` (199 KB) and `loading-1100.webp` (72 KB, screens ≤ 1100 px), under a dark vignette with a translucent panel.
 
+- Three quality tiers (owner's phone, PowerVR D-Series DXT-48-1536, lost the context in the old Light = now Medium, 7 diag reports; none at ?q=min). High = old Normal; Medium = old Light (2048 shadows, DPR 1.5, no bloom); Low = new: no shadows, DPR 1, columns at 2x voxel size, outer ring at 8 m blocks, scrub 1/3, fig/pom 1/2, 160 people. Phone-screen peak while rotating: Medium 6.18M tris, Low 2.22M. Phones are recommended Low. `?q=min` is an alias of low. A `diag?ev=ready` beacon now logs the tier + GPU of each load (with `ev=lost` this shows which tiers hold on which GPUs).
+
 ## Next
-- [ ] Confirm on the owner's Android phone; if `diag?ev=lost` still appears with q=low, cut further for phones (skip outer ring / far chunks, fewer instanced trees, shorter shadow distance).
+- [ ] Confirm Low on the owner's Android phone (grep diag in the Caddy log: ready vs lost). If Low still fails: cut far terrain chunks by distance, simpler tree models.
 - [ ] Game ideas kept for later: "The Poisoned King" hidden-role multiplayer (338 BC, Bagoas), talk-to-NPC with an LLM via a server proxy, timeline 518–330 BC / builder mode, Treasury heist (stealth past Immortal patrols).
 - [ ] Phone/low-GPU quality setting (pixel ratio, shadow map size, bloom off, fewer trees). About 7-8M tris/frame incl. shadows on the home view.
 - [ ] Generation takes ~7 s on the main thread: move meshing to a Web Worker if load time matters.

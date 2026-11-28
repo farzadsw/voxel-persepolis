@@ -35,7 +35,7 @@ Building positions follow Schmidt, *Persepolis I* (1953), Fig. 21.
 
 On a phone, tap the key badges in the corner panel.
 
-URL options: `?q=high|low|min` (quality; phones default to `low`), `?lang=en|fa|ja`, `?mode=envoy|quiz`, `?view=gate|stair|apadana|inside|throne|south|plain|market|tombs|top|camp|garrison`, `?tod=sunset`, `?roofs=0`, `?fly`, `?people=N`.
+URL options: `?q=high|medium|low` (quality; the loading screen asks, phones are recommended Low), `?lang=en|fa|ja`, `?mode=envoy|quiz`, `?view=gate|stair|apadana|inside|throne|south|plain|market|tombs|top|camp|garrison`, `?tod=sunset`, `?roofs=0`, `?fly`, `?people=N`.
 
 ## Run
 ```sh

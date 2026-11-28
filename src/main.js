@@ -36,16 +36,22 @@ async function step(label, pct, fn) {
 
 // ---------------------------------------------------------------- renderer & scene
 // Quality tier. Phones get less GPU memory per page than a desktop: 'low' halves the shadow
-// map, skips bloom and renders at a lower pixel ratio; 'min' also drops shadows. ?q= overrides.
+// map, skips bloom and renders at a lower pixel ratio; see TIERS. ?q= overrides.
 const coarse = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
 // The loading screen asks (Normal = 'high', Light = 'low'); ?q= or a test run (?shot) skips the question.
+// phones are recommended Low: mid-range phone GPUs (e.g. PowerVR) drop the context with shadows on
 const Q_AUTO = coarse ? 'low' : 'high';
-const Q_PARAM = ['high', 'low', 'min'].includes(params.get('q')) ? params.get('q') : null;
+// old links: ?q=min was the shadowless tier (now low)
+const Q_ALIAS = { min: 'low' };
+const Q_PARAM = (() => { const q = Q_ALIAS[params.get('q')] ?? params.get('q'); return ['high', 'medium', 'low'].includes(q) ? q : null; })();
 let Q = Q_PARAM ?? Q_AUTO;
+// high = full; medium = smaller shadow map, no bloom, lower pixel ratio; low = no shadows,
+// pixel ratio 1, and lighter geometry (coarser columns and distant hills, fewer trees/scrub).
+// The shadow pass draws the scene twice, so dropping it halves the GPU work per frame.
 const TIERS = {
-  high: { dpr: 2, shadow: 4096, shadows: true, bloom: true, people: 330 },
-  low: { dpr: 1.5, shadow: 2048, shadows: true, bloom: false, people: 240 },
-  min: { dpr: 1, shadow: 1024, shadows: false, bloom: false, people: 160 },
+  high: { dpr: 2, shadow: 4096, shadows: true, bloom: true, people: 330, lod: 1 },
+  medium: { dpr: 1.5, shadow: 2048, shadows: true, bloom: false, people: 240, lod: 1 },
+  low: { dpr: 1, shadow: 1024, shadows: false, bloom: false, people: 160, lod: 2 },
 };
 let QS = TIERS[Q];
 // antialias stays off: everything is drawn through the composer's render targets, which have
@@ -80,13 +86,13 @@ function diag(ev) {
   } catch { /* offline */ }
 }
 function showLost() {
-  const next = Q === 'high' ? 'low' : 'min';
+  const next = Q === 'high' ? 'medium' : 'low';
   const el = document.getElementById('lost');
-  el.querySelector('p').textContent = t(Q === 'min' ? 'lost.textMin' : 'lost.text');
+  el.querySelector('p').textContent = t(Q === 'low' ? 'lost.textMin' : 'lost.text');
   const btn = el.querySelector('button');
   btn.textContent = t('lost.reload');
   btn.onclick = () => { const u = new URL(location.href); u.searchParams.set('q', next); location.href = u; };
-  btn.style.display = Q === 'min' ? 'none' : '';
+  btn.style.display = Q === 'low' ? 'none' : '';
   el.classList.add('on');
 }
 renderer.domElement.addEventListener('webglcontextrestored', () => {
@@ -148,7 +154,7 @@ function chooseQuality() {
   try { last = localStorage.getItem('persepolis.quality'); } catch { /* storage blocked */ }
   box.querySelector(`[data-q="${Q_AUTO}"]`).classList.add('rec');
   document.getElementById('loader').classList.add('asking');
-  const focus = box.querySelector(`[data-q="${last === 'high' || last === 'low' ? last : Q_AUTO}"]`);
+  const focus = box.querySelector(`[data-q="${TIERS[last] ? last : Q_AUTO}"]`);
   focus.focus({ preventScroll: true });
   return new Promise((res) => box.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
     try { localStorage.setItem('persepolis.quality', b.dataset.q); } catch { /* storage blocked */ }
@@ -263,7 +269,7 @@ async function generate() {
     for (const [x0, y0, x1, y1, z0, z1] of b.terrainCarves ?? [])
       for (let x = Math.floor(x0); x < Math.ceil(x1); x++) for (let y = Math.floor(y0); y < Math.ceil(y1); y++)
         for (let z = Math.floor(z0); z < Math.ceil(z1); z++) terrain.grid.set(x, z, -y - 1, 0);
-    terrain.buildOuter();
+    terrain.buildOuter(undefined, QS.lod > 1 ? 8 : 4);
   });
 
   Object.assign(world, {
@@ -348,16 +354,23 @@ function countVoxels(g) { let n = 0; for (const c of g.chunks.values()) for (let
 
 function buildInstances(b) {
   const P = PAL;
+  // Low tier: columns from voxels twice as large (about 4x fewer triangles), and fewer
+  // orchard trees and scrub (they are thinned out evenly, so the layout reads the same)
+  const L = QS.lod;
+  if (L > 1) for (const [name, list] of b.inst) {
+    const keep = /^scrub/.test(name) ? 3 : /^(fig|pom)/.test(name) ? 2 : 1;
+    if (keep > 1) b.inst.set(name, list.filter((_, i) => i % keep === 0));
+  }
   const defs = {
-    colApadana: [() => M.column({ h: 19.26, r: 0.8, base: 'square', composite: true, capital: 'bull' }), 0.16],
-    colApadanaLion: [() => M.column({ h: 19.26, r: 0.8, base: 'bell', composite: true, capital: 'lion' }), 0.16],
-    colGate: [() => M.column({ h: 16.66, r: 0.75, base: 'bell', composite: true, capital: 'bull' }), 0.16],
-    colThrone: [() => M.column({ h: 12.96, r: 0.55, base: 'square', baseW: 1.9, capital: 'bull', cap: 0.72, s: 0.14 }), 0.14],
-    colThronePortico: [() => M.column({ h: 12.96, r: 0.6, base: 'bell', capital: 'human', cap: 0.75, s: 0.14 }), 0.14],
-    colPalace: [() => M.column({ h: 8.5, r: 0.4, base: 'square', baseW: 1.4, capital: 'bull', cap: 0.5, s: 0.12 }), 0.12],
-    colHarem: [() => M.column({ h: 6.2, r: 0.26, base: 'square', baseW: 0.9, capital: 'bull', cap: 0.36, s: 0.1, fluted: false, shaft: P.plasterRed }), 0.1],
-    colTreasury: [() => M.column({ h: 9.5, r: 0.34, base: 'square', baseW: 1.1, capital: 'bull', cap: 0.42, s: 0.12, fluted: false, shaft: P.plasterRed }), 0.12],
-    colPavilion: [() => M.column({ h: 4.2, r: 0.18, base: 'square', baseW: 0.6, capital: 'bull', cap: 0.26, s: 0.08, fluted: false, shaft: P.lapis }), 0.08],
+    colApadana: [() => M.column({ h: 19.26, r: 0.8, base: 'square', composite: true, capital: 'bull', s: 0.16 * L }), 0.16 * L],
+    colApadanaLion: [() => M.column({ h: 19.26, r: 0.8, base: 'bell', composite: true, capital: 'lion', s: 0.16 * L }), 0.16 * L],
+    colGate: [() => M.column({ h: 16.66, r: 0.75, base: 'bell', composite: true, capital: 'bull', s: 0.16 * L }), 0.16 * L],
+    colThrone: [() => M.column({ h: 12.96, r: 0.55, base: 'square', baseW: 1.9, capital: 'bull', cap: 0.72, s: 0.14 * L }), 0.14 * L],
+    colThronePortico: [() => M.column({ h: 12.96, r: 0.6, base: 'bell', capital: 'human', cap: 0.75, s: 0.14 * L }), 0.14 * L],
+    colPalace: [() => M.column({ h: 8.5, r: 0.4, base: 'square', baseW: 1.4, capital: 'bull', cap: 0.5, s: 0.12 * L }), 0.12 * L],
+    colHarem: [() => M.column({ h: 6.2, r: 0.26, base: 'square', baseW: 0.9, capital: 'bull', cap: 0.36, s: 0.1 * L, fluted: false, shaft: P.plasterRed }), 0.1 * L],
+    colTreasury: [() => M.column({ h: 9.5, r: 0.34, base: 'square', baseW: 1.1, capital: 'bull', cap: 0.42, s: 0.12 * L, fluted: false, shaft: P.plasterRed }), 0.12 * L],
+    colPavilion: [() => M.column({ h: 4.2, r: 0.18, base: 'square', baseW: 0.6, capital: 'bull', cap: 0.26, s: 0.08 * L, fluted: false, shaft: P.lapis }), 0.08 * L],
     gateBull: [() => M.lamassu(false), 0.18],
     lamassu: [() => M.lamassu(true), 0.18],
     brazier: [() => M.brazier(), 0.1],
@@ -616,5 +629,6 @@ window.addEventListener('resize', () => {
   $('loader').classList.add('done');
   window.__ready = true;
   window.__quality = Q;
+  diag('ready');
   requestAnimationFrame(frame);
 })();

@@ -21,7 +21,7 @@ for (const spec of specs.length ? specs : ['home']) {
   const logs = [];
   page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
-  const q = new URLSearchParams({ view, shot: '1' });
+  const q = new URLSearchParams({ view, shot: '1' }); if (process.env.Q) q.set('q', process.env.Q);
   if (tod) q.set('tod', tod);
   if (roofs) q.set('roofs', roofs);
   const t0 = Date.now();

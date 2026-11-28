@@ -212,26 +212,30 @@ export function meshGrid(grid, opts = {}) {
   return out;
 }
 
-export function bucketToGeometry(bucket) {
+// unit = voxel size: store positions as Int16 voxel indices (the mesh is then scaled by
+// `unit`) instead of Float32 metres, and colours as Uint8. Halves GPU memory, which is
+// what phones run out of. Without `unit` (small hero models) positions stay Float32.
+export function bucketToGeometry(bucket, unit = 0) {
   const classes = Object.keys(bucket).map(Number).sort();
   let total = 0, totalIdx = 0;
   for (const c of classes) { total += bucket[c].count; totalIdx += bucket[c].idx.length; }
-  const pos = new Float32Array(total * 3), nrm = new Int8Array(total * 3), col = new Float32Array(total * 3);
+  const pos = unit ? new Int16Array(total * 3) : new Float32Array(total * 3), nrm = new Int8Array(total * 3), col = new Uint8Array(total * 3);
   const idx = total > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
   const geo = new THREE.BufferGeometry();
   let vo = 0, io = 0;
   for (const c of classes) {
     const b = bucket[c];
-    pos.set(b.pos, vo * 3);
+    if (unit) for (let i = 0; i < b.pos.length; i++) pos[vo * 3 + i] = Math.round(b.pos[i] / unit);
+    else pos.set(b.pos, vo * 3);
     for (let i = 0; i < b.nrm.length; i++) nrm[vo * 3 + i] = b.nrm[i] * 127;
-    col.set(b.col, vo * 3);
+    for (let i = 0; i < b.col.length; i++) col[vo * 3 + i] = Math.round(Math.min(1, b.col[i]) * 255);
     for (let i = 0; i < b.idx.length; i++) idx[io + i] = b.idx[i] + vo;
     geo.addGroup(io, b.idx.length, c);
     vo += b.count; io += b.idx.length;
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3, true));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
@@ -245,9 +249,10 @@ export function gridToMeshes(grid, materials, opts = {}) {
   let tris = 0;
   for (const bucket of regions.values()) {
     if (!Object.keys(bucket).length) continue;
-    const geo = bucketToGeometry(bucket);
+    const geo = bucketToGeometry(bucket, grid.size);
     tris += geo.index.count / 3;
     const m = new THREE.Mesh(geo, materials);
+    m.scale.setScalar(grid.size); // geometry is in voxel units (materials made with { gridUnits: true })
     m.castShadow = opts.castShadow ?? true;
     m.receiveShadow = true;
     meshes.push(m);
@@ -284,7 +289,7 @@ export const sharedUniforms = { uTime: { value: 0 } };
 
 function patchVoxel(mat, size, opts = {}) {
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uVox = { value: size };
+    sh.uniforms.uVox = { value: opts.gridUnits ? 1 : size };
     sh.uniforms.uTime = sharedUniforms.uTime;
     sh.uniforms.uEdge = { value: opts.edge ?? 0.13 };
     sh.uniforms.uJit = { value: opts.jitter ?? 0.16 };

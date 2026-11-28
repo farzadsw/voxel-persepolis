@@ -4,6 +4,8 @@ A procedural voxel reconstruction of **Persepolis (Takht-e Jamshid / Pārsa) c. 
 
 **Live:** https://persepolis.farzadsw.com/
 
+By **Farzad Ahmadinejad** · [farzadsw.com](https://farzadsw.com)
+
 The whole site is generated at load time:
 - The Great Terrace with the Grand Stairway, Gate of All Nations, Apadana, Hall of 100 Columns, Tachara, Hadish, Tripylon, Treasury and the rock-cut royal tombs.
 - The Kuh-e Rahmat cliffs behind it and the Marvdasht plain below, with paradise gardens, a bazaar, an administrative quarter and an encampment.
@@ -33,7 +35,7 @@ Building positions follow Schmidt, *Persepolis I* (1953), Fig. 21.
 
 On a phone, tap the key badges in the corner panel.
 
-URL options: `?lang=en|fa|ja`, `?mode=envoy|quiz`, `?view=gate|stair|apadana|inside|throne|south|plain|market|tombs|top|camp|garrison`, `?tod=sunset`, `?roofs=0`, `?fly`, `?people=N`.
+URL options: `?q=high|low|min` (quality; phones default to `low`), `?lang=en|fa|ja`, `?mode=envoy|quiz`, `?view=gate|stair|apadana|inside|throne|south|plain|market|tombs|top|camp|garrison`, `?tod=sunset`, `?roofs=0`, `?fly`, `?people=N`.
 
 ## Run
 ```sh

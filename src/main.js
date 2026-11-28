@@ -35,17 +35,57 @@ async function step(label, pct, fn) {
 }
 
 // ---------------------------------------------------------------- renderer & scene
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Quality tier. Phones get less GPU memory per page than a desktop: 'low' halves the shadow
+// map, skips bloom and renders at a lower pixel ratio; 'min' also drops shadows. ?q= overrides.
+const coarse = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+const Q = ['high', 'low', 'min'].includes(params.get('q')) ? params.get('q') : coarse ? 'low' : 'high';
+const QS = {
+  high: { dpr: 2, shadow: 4096, shadows: true, bloom: true, aa: true, people: 330 },
+  low: { dpr: 1.5, shadow: 2048, shadows: true, bloom: false, aa: false, people: 240 },
+  min: { dpr: 1, shadow: 1024, shadows: false, bloom: false, aa: false, people: 160 },
+}[Q];
+const renderer = new THREE.WebGLRenderer({ antialias: QS.aa, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, QS.dpr));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.62;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = QS.shadows;
 renderer.info.autoReset = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
-renderer.domElement.addEventListener('webglcontextlost', () => console.warn(`[gl] context lost at ${performance.now().toFixed(0)} ms`));
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  console.warn(`[gl] context lost at ${performance.now().toFixed(0)} ms`);
+  // headless test browsers drop the context once during start-up and recover; a real device
+  // that loses it after the scene is up has run out of GPU memory: offer a lighter tier
+  if (!window.__ready) return;
+  lostAt = performance.now();
+  setTimeout(() => { if (lostAt) showLost(); }, 2500);
+  diag('lost');
+});
+let lostAt = 0;
+function gpuName() { try { const g = renderer.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } }
+const gpu = gpuName();
+// tiny anonymous error report: a request for /diag?... is all it is (a 404 that lands in the
+// server's access log), so device problems can be diagnosed without any tracking script
+function diag(ev) {
+  try {
+    const q = new URLSearchParams({ ev, q: Q, gpu, dpr: String(window.devicePixelRatio), w: String(innerWidth), h: String(innerHeight), t: String(Math.round(performance.now())) });
+    fetch('./diag?' + q, { method: 'GET', keepalive: true, cache: 'no-store' }).catch(() => {});
+  } catch { /* offline */ }
+}
+function showLost() {
+  const next = Q === 'high' ? 'low' : 'min';
+  const el = document.getElementById('lost');
+  el.querySelector('p').textContent = t(Q === 'min' ? 'lost.textMin' : 'lost.text');
+  const btn = el.querySelector('button');
+  btn.textContent = t('lost.reload');
+  btn.onclick = () => { const u = new URL(location.href); u.searchParams.set('q', next); location.href = u; };
+  btn.style.display = Q === 'min' ? 'none' : '';
+  el.classList.add('on');
+}
 renderer.domElement.addEventListener('webglcontextrestored', () => {
+  lostAt = 0;
+  document.getElementById('lost')?.classList.remove('on');
   console.warn(`[gl] context restored at ${performance.now().toFixed(0)} ms`);
   // PMREM render targets do not survive a context loss: rebuild the sky environments
   if (envs.midday) { envs.midday = makeEnv(MODES.midday); envs.sunset = makeEnv(MODES.sunset); scene.environment = envs[tod.cur]; }
@@ -66,8 +106,8 @@ const sky = new Sky();
 sky.scale.setScalar(5000);
 scene.add(sky);
 const sun = new THREE.DirectionalLight(0xffffff, 3);
-sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.castShadow = QS.shadows;
+sun.shadow.mapSize.set(QS.shadow, QS.shadow);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.35;
 scene.add(sun, sun.target);
@@ -81,7 +121,7 @@ scene.add(farGround);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.3, 0.5, 0.92);
-composer.addPass(bloom);
+if (QS.bloom) composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
 // ---------------------------------------------------------------- time of day
@@ -209,8 +249,8 @@ async function generate() {
   });
 
   let tris = 0;
-  const matsT = makeVoxelMaterials(1, { edge: 0.1, jitter: 0.09 });
-  const matsB = makeVoxelMaterials(0.5, { edge: 0.12, jitter: 0.12 });
+  const matsT = makeVoxelMaterials(1, { edge: 0.1, jitter: 0.09, gridUnits: true });
+  const matsB = makeVoxelMaterials(0.5, { edge: 0.12, jitter: 0.12, gridUnits: true });
   await step('meshT', 55, () => {
     const r = gridToMeshes(terrain.grid, matsT, { skipDown: true, region: 4 });
     r.meshes.forEach((m) => {
@@ -220,7 +260,7 @@ async function generate() {
     });
     tris += r.tris;
     console.log('[mesh] terrain tris', r.tris, 'meshes', r.meshes.length);
-    const o = gridToMeshes(terrain.outer, makeVoxelMaterials(4, { edge: 0.06, jitter: 0.1 }), { skipDown: true, region: 2, castShadow: false });
+    const o = gridToMeshes(terrain.outer, makeVoxelMaterials(4, { edge: 0.06, jitter: 0.1, gridUnits: true }), { skipDown: true, region: 2, castShadow: false });
     o.meshes.forEach((m) => scene.add(m)); tris += o.tris;
     console.log('[mesh] outer tris', o.tris);
   });
@@ -241,7 +281,7 @@ async function generate() {
   }
   world.blocked = (x, y) => blockedCells.has(`${Math.floor(x)},${Math.floor(y)}`) || planner.kindAt(x, y) === 3;
   await step('people', 92, () => {
-    pop = new Population(world, { count: Number(params.get('people') ?? 330) });
+    pop = new Population(world, { count: Number(params.get('people') ?? QS.people) });
     scene.add(pop.mesh);
     life = new Life(world, scene);
   });
@@ -257,7 +297,7 @@ async function generate() {
   console.log('[planner] placed', rep.placed, 'rejected', JSON.stringify(rej));
   world.stats = { tris, voxels: countVoxels(terrain.grid) + countVoxels(b.G) + countVoxels(b.R), planner: rep, instances: [...b.inst.values()].reduce((s, l) => s + l.length, 0) };
   world.planner = planner; world.terrain = terrain; world.builder = b;
-  window.__world = world;
+  window.__world = world; window.__scene = scene; window.__renderer = renderer;
   // debug: agents embedded in walls / far below their expected ground
   window.__col = (x, y) => { const o = []; for (let j = 0; j < 80; j++) { const v = b.G.get(Math.floor(x / 0.5), j, Math.floor(-y / 0.5)); if (v) o.push(j * 0.5 + ':' + v); } return { terrain: terrain.height(x, y), kind: planner.ownerAt(x, y)?.name, G: o.join(' ') }; };
   window.__agentCheck = () => {
@@ -539,5 +579,6 @@ window.addEventListener('resize', () => {
   if (params.get('mode') === 'quiz') startQuiz();
   $('loader').classList.add('done');
   window.__ready = true;
+  window.__quality = Q;
   requestAnimationFrame(frame);
 })();

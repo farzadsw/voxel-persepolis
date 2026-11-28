@@ -26,7 +26,12 @@
 - Quiz "Find it!": 8 of 16 clues, 2/1/0 points, reveal flies the camera to the answer, best score saved.
 - Fixed a 0.5 m crack along the whole Grand Stairway block (terrain recess cut to whole metres, stone fill stopped at -179.5).
 
+## Done (2026-11-28, night)
+- Credit: "by Farzad Ahmadinejad · farzadsw.com" under the title and on the loader (en/fa/ja), README, meta author.
+- Phone white screen on rotate: GPU memory. Rotating uploads the chunks that were off screen, and the phone drops the WebGL context (Android shows it white). Fixes: grid geometry stored as Int16 voxel indices (mesh scaled by voxel size, `gridUnits` materials) + Uint8 colours, 141 MB -> 73 MB; quality tiers (`?q=high|low|min`, touch devices default to low: DPR 1.5, 2048 shadows, no bloom/MSAA, 240 people); context-loss overlay offering a lighter reload; `/diag?ev=lost&gpu=...` beacon lands in the Caddy log (grep `diag` in /var/log/caddy/persepolis.log).
+
 ## Next
+- [ ] Confirm on the owner's Android phone; if `diag?ev=lost` still appears with q=low, cut further for phones (skip outer ring / far chunks, fewer instanced trees, shorter shadow distance).
 - [ ] Game ideas kept for later: "The Poisoned King" hidden-role multiplayer (338 BC, Bagoas), talk-to-NPC with an LLM via a server proxy, timeline 518–330 BC / builder mode, Treasury heist (stealth past Immortal patrols).
 - [ ] Phone/low-GPU quality setting (pixel ratio, shadow map size, bloom off, fewer trees). About 7-8M tris/frame incl. shadows on the home view.
 - [ ] Generation takes ~7 s on the main thread: move meshing to a Web Worker if load time matters.

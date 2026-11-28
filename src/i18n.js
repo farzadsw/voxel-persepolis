@@ -4,6 +4,8 @@
 // (text) or data-i18n-html="key" (markup); applyDom() refreshes it after a switch.
 
 const en = {
+  'envoy.min': 'Minimise',
+  'envoy.max': 'Show details',
   'credit.by': 'by Farzad Ahmadinejad',
   'lost.text': 'Your device ran out of graphics memory and the 3D view stopped. Reload in a lighter mode to continue.',
   'lost.textMin': 'Your device ran out of graphics memory, even in the lightest mode. Close other tabs and reload.',
@@ -153,6 +155,8 @@ const en = {
 };
 
 const fa = {
+  'envoy.min': 'کوچک کردن',
+  'envoy.max': 'نمایش جزئیات',
   'credit.by': 'ساختهٔ فرزاد احمدی‌نژاد',
   'lost.text': 'حافظهٔ گرافیکی دستگاه شما پر شد و نمای سه‌بعدی از کار افتاد. برای ادامه، صفحه را در حالت سبک‌تر بارگذاری کنید.',
   'lost.textMin': 'حافظهٔ گرافیکی دستگاه شما حتی در سبک‌ترین حالت پر شد. زبانه‌های دیگر را ببندید و صفحه را دوباره بارگذاری کنید.',
@@ -298,6 +302,8 @@ const fa = {
 };
 
 const ja = {
+  'envoy.min': '最小化',
+  'envoy.max': '詳細を表示',
   'credit.by': '制作:Farzad Ahmadinejad',
   'lost.text': 'お使いの端末のグラフィックメモリが不足し、3D表示が停止しました。軽量モードで再読み込みしてください。',
   'lost.textMin': '最も軽いモードでもグラフィックメモリが不足しました。ほかのタブを閉じて再読み込みしてください。',

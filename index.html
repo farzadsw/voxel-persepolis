@@ -82,6 +82,15 @@
     .panel .fb.no { color: #f0b08a; }
     #mission, #quiz { top: 16px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); }
     #mission.flash { animation: flash 0.9s; }
+    #mission .top { opacity: 1; align-items: center; }
+    #mission .step, #mission .dist { opacity: 0.75; white-space: nowrap; }
+    #mission .mini { display: none; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gold); text-transform: none; letter-spacing: 0; font: 600 13px var(--head); }
+    #mission .tog { flex: none; width: 30px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: transparent; cursor: pointer; font-size: 12px; line-height: 1; }
+    #mission .tog:hover { border-color: var(--gold); }
+    #mission.min { width: auto; max-width: min(460px, calc(100vw - 24px)); padding: 7px 10px 7px 14px; cursor: pointer; }
+    #mission.min .top { gap: 10px; }
+    #mission.min h3, #mission.min p, #mission.min .row { display: none; }
+    #mission.min .mini { display: block; }
     @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(226, 176, 74, 0.9); } 100% { box-shadow: 0 0 0 18px rgba(226, 176, 74, 0); } }
     #dialog { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; }
     #dialog.low { top: auto; bottom: 22px; transform: translateX(-50%); }

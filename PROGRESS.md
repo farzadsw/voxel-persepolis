@@ -30,6 +30,8 @@
 - Credit: "by Farzad Ahmadinejad · farzadsw.com" under the title and on the loader (en/fa/ja), README, meta author.
 - Phone white screen on rotate: GPU memory. Rotating uploads the chunks that were off screen, and the phone drops the WebGL context (Android shows it white). Fixes: grid geometry stored as Int16 voxel indices (mesh scaled by voxel size, `gridUnits` materials) + Uint8 colours, 141 MB -> 73 MB; quality tiers (`?q=high|low|min`, touch devices default to low: DPR 1.5, 2048 shadows, no bloom/MSAA, 240 people); context-loss overlay offering a lighter reload; `/diag?ev=lost&gpu=...` beacon lands in the Caddy log (grep `diag` in /var/log/caddy/persepolis.log).
 
+- Journey goal card collapses to a one-line bar (step · goal · distance) 10 s after each new step; toggle button ▴/▾, tap the bar to expand; each new step re-expands it and restarts the countdown.
+
 ## Next
 - [ ] Confirm on the owner's Android phone; if `diag?ev=lost` still appears with q=low, cut further for phones (skip outer ring / far chunks, fewer instanced trees, shorter shadow distance).
 - [ ] Game ideas kept for later: "The Poisoned King" hidden-role multiplayer (338 BC, Bagoas), talk-to-NPC with an LLM via a server proxy, timeline 518–330 BC / builder mode, Treasury heist (stealth past Immortal patrols).

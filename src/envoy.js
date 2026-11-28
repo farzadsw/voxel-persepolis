@@ -157,12 +157,26 @@ export class Envoy {
     }
     this.dlg.classList.remove('on');
     const st = STAGES[this.stage];
-    this.ui.innerHTML = `<div class="top"><span class="step">${t('envoy.step', { i: this.stage + 1, n: STAGES.length })}</span><span class="dist"></span></div>
+    // the card collapses to a one-line bar (step, goal, distance) so it does not cover the view
+    this.ui.innerHTML = `<div class="top"><span class="step">${t('envoy.step', { i: this.stage + 1, n: STAGES.length })}</span><span class="mini">${t('envoy.' + st.key)}</span><span class="dist"></span>
+      <button class="tog" data-a="tog" title="${t(this.minimized ? 'envoy.max' : 'envoy.min')}" aria-label="${t(this.minimized ? 'envoy.max' : 'envoy.min')}">${this.minimized ? '▾' : '▴'}</button></div>
       <h3>${t('envoy.' + st.key)}</h3><p>${this.stage === 0 ? t('envoy.you', { nation: t('nation.' + this.nation.id), gift: t('gift.' + this.nation.id) }) + ' ' : ''}${t('envoy.' + st.key + 't')}</p>
       <div class="row"><button class="ghost" data-a="leave">${t('envoy.leave')}</button></div>`;
     this.ui.classList.add('on');
+    this.ui.classList.toggle('min', !!this.minimized);
     this.ui.querySelector('[data-a=leave]').addEventListener('click', () => this.exit());
+    this.ui.querySelector('[data-a=tog]').addEventListener('click', (e) => { e.stopPropagation(); this.setMin(!this.minimized); });
+    this.ui.onclick = () => { if (this.minimized) this.setMin(false); };
     this.distEl = this.ui.querySelector('.dist');
+    this.lastD = null;
+  }
+
+  // collapse / expand the goal card; expanding (by hand or on a new step) restarts the
+  // 10 s countdown to collapsing again
+  setMin(m) {
+    this.minimized = m;
+    this.minT = m ? 0 : 10;
+    this.render();
   }
 
   // --------------------------------------------------------------- journey
@@ -204,7 +218,7 @@ export class Envoy {
     this.camera.position.set(this.x - back, this.z + back * 0.5, -this.y + 1.5);
     this.controls.update();
     this.view = 'walk';
-    this.render();
+    this.setMin(false);
   }
 
   // gold markers along the procession route, following the floor like a walker would
@@ -318,12 +332,14 @@ export class Envoy {
     if (this.view !== 'walk') return;
     const st = STAGES[this.stage];
     const d = Math.hypot(st.x - this.x, st.y - this.y);
-    if (this.distEl) this.distEl.textContent = t('envoy.dist', { d: Math.max(0, Math.round(d)) });
+    const dm = Math.max(0, Math.round(d));
+    if (this.distEl && dm !== this.lastD) { this.lastD = dm; this.distEl.textContent = t('envoy.dist', { d: dm }); }
+    if (!this.minimized && this.minT > 0 && (this.minT -= dt) <= 0) this.setMin(true);
     if (d < st.r && (st.zMin == null || this.gz >= st.zMin)) {
       this.stage++;
       if (this.stage >= STAGES.length) { this.finish(); return; }
       this.placeBeacon();
-      this.render();
+      this.setMin(false);
       this.ui.classList.remove('flash'); void this.ui.offsetWidth; this.ui.classList.add('flash');
     }
   }

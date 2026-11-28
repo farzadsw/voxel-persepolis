@@ -15,6 +15,11 @@
 - Fixed: toggling T at runtime rendered black (Color copied from a number, giving NaN). Keys R, F, T, V tested in the browser.
 - `vite.config.js`: relative base, so `dist/` works from any path.
 
+## Done (2026-11-28, later)
+- Hover / tap info cards for 27 places (every hero building, tombs, districts, terrace, mountain, plain) and for people (Immortals, envoy processions, nobles, scribes, townspeople), with a gold outline around the building's footprint.
+- Key badges work as tap buttons; touch hint text; stats panel hidden on phones.
+- Public repo github.com/farzadsw/voxel-persepolis; live at https://persepolis.farzadsw.com/ (Caddy static site + access log counted by webstats).
+
 ## Next
 - [ ] Phone/low-GPU quality setting (pixel ratio, shadow map size, bloom off, fewer trees). About 7-8M tris/frame incl. shadows on the home view.
 - [ ] Generation takes ~7 s on the main thread: move meshing to a Web Worker if load time matters.

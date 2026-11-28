@@ -34,6 +34,8 @@
 
 - Loading screen asks first: language (English / فارسی / 日本語) and quality, Normal (= high) or Light (= low), with the device's default marked Recommended and the last choice focused. Generation starts after the choice; `?q=` and `?shot` skip the question. Quality is applied with `applyQuality()` (pixel ratio, shadows, bloom pass, people) before anything is drawn; the canvas no longer requests MSAA (the composer's targets never used it).
 
+- Loading screen background: the owner's overview screenshot, as `public/loading-1920.webp` (199 KB) and `loading-1100.webp` (72 KB, screens ≤ 1100 px), under a dark vignette with a translucent panel.
+
 ## Next
 - [ ] Confirm on the owner's Android phone; if `diag?ev=lost` still appears with q=low, cut further for phones (skip outer ring / far chunks, fewer instanced trees, shorter shadow distance).
 - [ ] Game ideas kept for later: "The Poisoned King" hidden-role multiplayer (338 BC, Bagoas), talk-to-NPC with an LLM via a server proxy, timeline 518–330 BC / builder mode, Treasury heist (stealth past Immortal patrols).

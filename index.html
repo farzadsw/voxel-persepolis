@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voxel Persepolis</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23e2b04a%22/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root { --ink: #fbf3df; --gold: #e2b04a; --panel: rgba(28, 20, 14, 0.55); --line: rgba(226, 176, 74, 0.35); }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a130d; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+    canvas { display: block; }
+    .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); transition: opacity 0.4s; }
+    body.nohud .hud { opacity: 0; }
+    #title { top: 18px; left: 20px; }
+    #title h1 { margin: 0; font: 700 22px/1.1 Cinzel, serif; letter-spacing: 0.08em; color: var(--ink); }
+    #title p { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.06em; opacity: 0.85; }
+    #title .tod { color: var(--gold); }
+    #keys { bottom: 18px; left: 20px; font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; line-height: 1.75; backdrop-filter: blur(4px); }
+    #keys b { display: inline-block; min-width: 18px; padding: 0 5px; margin-right: 6px; border: 1px solid var(--line); border-radius: 4px; text-align: center; color: var(--gold); font-weight: 500; }
+    #keys .m { opacity: 0.75; }
+    #stats { top: 18px; right: 20px; font-size: 12px; text-align: right; line-height: 1.6; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-variant-numeric: tabular-nums; }
+    #toast { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.96); font: 500 20px Cinzel, serif; letter-spacing: 0.08em; padding: 10px 22px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); opacity: 0; transition: opacity 0.35s, transform 0.35s; }
+    #toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #3a2a1c, #140e09 70%); z-index: 10; transition: opacity 0.9s; }
+    #loader.done { opacity: 0; pointer-events: none; }
+    #loader .box { width: min(420px, calc(100vw - 32px)); text-align: center; }
+    #loader h2 { font: 700 28px Cinzel, serif; letter-spacing: 0.12em; margin: 0 0 6px; color: var(--gold); }
+    #loader .sub { font-size: 13px; opacity: 0.75; margin-bottom: 22px; }
+    #loader .track { height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
+    #load-bar { height: 100%; width: 0; background: linear-gradient(90deg, #b88a2e, #e2b04a); transition: width 0.3s; }
+    #load-label { margin-top: 12px; font-size: 12px; opacity: 0.8; min-height: 1.2em; }
+    #place { position: fixed; left: 0; top: 0; z-index: 5; width: min(320px, calc(100vw - 24px)); padding: 12px 14px 13px; border-radius: 10px; background: rgba(24, 17, 11, 0.82); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity 0.18s, transform 0.18s; }
+    #place.on { opacity: 1; transform: none; }
+    #place.touch { pointer-events: auto; }
+    #place h3 { margin: 0 26px 2px 0; font: 700 17px/1.2 Cinzel, serif; letter-spacing: 0.05em; color: var(--gold); }
+    #place .sub { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.7; margin-bottom: 7px; }
+    #place .info { font-size: 13px; line-height: 1.5; margin: 0; }
+    #place .x { display: none; position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; background: none; color: var(--ink); font-size: 20px; line-height: 30px; cursor: pointer; opacity: 0.7; }
+    #place.touch .x { display: block; }
+    #keys b[data-k] { pointer-events: auto; cursor: pointer; }
+    #keys b[data-k]:hover { background: rgba(226, 176, 74, 0.18); }
+    .touch-only { display: none; }
+    @media (hover: none) { .touch-only { display: block; } .mouse-only { display: none; } #keys b[data-k] { padding: 2px 8px; } }
+    @media (max-width: 640px) { #keys { font-size: 11px; left: 16px; bottom: 16px; } #title { left: 16px; } #stats { display: none; } #title h1 { font-size: 18px; } }
+  </style>
+</head>
+<body>
+  <div id="loader"><div class="box">
+    <h2>PĀRSA</h2>
+    <div class="sub">Takht-e Jamshid · the Achaemenid ceremonial capital, c. 340 BC</div>
+    <div class="track"><div id="load-bar"></div></div>
+    <div id="load-label">Preparing the plateau</div>
+  </div></div>
+  <div id="title" class="hud"><h1>Persepolis</h1><p>Pārsa, c. 340 BC · <span class="tod" id="tod">Golden midday</span></p></div>
+  <div id="stats" class="hud">…</div>
+  <div id="keys" class="hud">
+    <div class="mouse-only"><span class="m">Left drag</span> rotate · <span class="m">Right drag</span> pan · <span class="m">Scroll</span> zoom</div>
+    <div class="mouse-only"><span class="m">Hover</span> a building or person to learn about it</div>
+    <div class="touch-only"><span class="m">Drag</span> rotate · <span class="m">Two fingers</span> pan &amp; zoom · <span class="m">Tap</span> to learn more</div>
+    <div><b data-k="r">R</b>Re-centre on the Apadana</div>
+    <div><b data-k="f">F</b>Flyover</div>
+    <div><b data-k="t">T</b>Midday / sunset</div>
+    <div><b data-k="v">V</b>Cut away roofs <b data-k="h" style="margin-left:10px">H</b>Hide HUD</div>
+  </div>
+  <div id="place"><button class="x" aria-label="Close">&times;</button><h3></h3><div class="sub"></div><p class="info"></p></div>
+  <div id="toast" class="hud"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

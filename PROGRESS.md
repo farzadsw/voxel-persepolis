@@ -1,0 +1,21 @@
+# Progress
+
+## Done (2026-11-27)
+- Voxel engine, terrain (plain, terrace levels 12/15/9, stratified Kuh-e Rahmat cliffs, 4 m outer ring), planner.
+- Zone A: Grand Stairway (double-reversed), Gate of All Nations (bulls W, lamassu E, 4 columns, frieze, merlons, standards), Army Street, Apadana (podium, 72 columns, towers, porticoes, N/E stairs with procession reliefs).
+- Zone B: Hall of 100 Columns, Unfinished Gate, Tripylon, Tachara, Palace G/H/D, Hadish, Harem, Treasury BSP maze, stairs between levels, drain covers + outfalls.
+- Zone C: two rock-cut cruciform tombs. Zone D: avenue with cypresses, two chahar-bagh gardens + canal/channels/pools/pavilions, market, mudbrick quarter, royal camp, fields.
+- 330 agents (44 Immortals, processions up the stair), 6 chariots/carts, braziers + sunset lights, waving banners, birds, cypress sway, midday/sunset, bloom, shadows. ~170 fps uncapped at 1600x900 on RTX 5070.
+
+## Done (2026-11-28)
+- Agents no longer end up inside walls: spawns scan the full column, the 0.5 m crack beside the Grand Stairway is filled, aisles are kept through the market, and garden gate nodes sit on the walkway (`CHECK=10` clean for 50 s on several views).
+- Context loss at about 0.9 s happens on a bare three.js page too (headless Chrome on Vulkan), so it isn't our bug. Env maps are now rebuilt on `webglcontextrestored`.
+- Planner: no hero rejections. Fixed South court way, Admin lane and Horse lines; the remaining rejections are random stalls, tents and trees.
+- Tombs carved as cruciform recesses into the cliff (`b.terrainCarves` removes the 1 m rock there). Mudbrick fortification with towers along the north and east edges; garrison barracks with guards.
+- Fixed: toggling T at runtime rendered black (Color copied from a number, giving NaN). Keys R, F, T, V tested in the browser.
+- `vite.config.js`: relative base, so `dist/` works from any path.
+
+## Next
+- [ ] Phone/low-GPU quality setting (pixel ratio, shadow map size, bloom off, fewer trees). About 7-8M tris/frame incl. shadows on the home view.
+- [ ] Generation takes ~7 s on the main thread: move meshing to a Web Worker if load time matters.
+- [ ] Polish: relief panels on the stair parapets follow the slope; more varied procession panels; interior details (thrones, hangings) for roofs-off views.

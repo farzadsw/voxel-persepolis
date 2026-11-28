@@ -120,10 +120,11 @@ function grandStair(b) {
   b.stairs(ux0, S.landing[1], ux1, S.landN[0], S.mid, S.top + 0.5, 'S', 0);
   b.stairs(ux0, S.landS[1], ux1, S.landing[0], S.mid, S.top + 0.5, 'N', 0);
   // close the strip between the flights and the terrace edge (x -180 .. zone edge)
-  b.box(ux1, STAIR.zone[1], STAIR.zone[2], STAIR.zone[3], 0, S.top, blocks);
+  // the terrain recess is cut to whole metres (paintRect), so fill up to the next metre
+  b.box(ux1, STAIR.zone[1], Math.ceil(STAIR.zone[2]), STAIR.zone[3], 0, S.top, blocks);
   // outer terrace face pieces north/south of the stair block
-  b.box(STAIR.zone[0], S.landN[1], STAIR.zone[2], STAIR.zone[3], 0, S.top, blocks);
-  b.box(STAIR.zone[0], STAIR.zone[1], STAIR.zone[2], S.landS[0], 0, S.top, blocks);
+  b.box(STAIR.zone[0], S.landN[1], Math.ceil(STAIR.zone[2]), STAIR.zone[3], 0, S.top, blocks);
+  b.box(STAIR.zone[0], STAIR.zone[1], Math.ceil(STAIR.zone[2]), S.landS[0], 0, S.top, blocks);
   // parapets with merlons: outer (west) parapet along lower flights, divider on upper flights
   const parapet = (x0, x1, ya, yb, za, zb) => {
     const n = Math.round(Math.abs(yb - ya) / 0.5);

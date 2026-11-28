@@ -2,69 +2,129 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Voxel Persepolis</title>
+  <meta name="description" content="A procedural voxel reconstruction of Persepolis c. 340 BC: palaces, gardens and a living population, in English, Persian and Japanese." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23e2b04a%22/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500&family=Vazirmatn:wght@400;500;700&family=Noto+Sans+JP:wght@400;500&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-    :root { --ink: #fbf3df; --gold: #e2b04a; --panel: rgba(28, 20, 14, 0.55); --line: rgba(226, 176, 74, 0.35); }
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a130d; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
-    canvas { display: block; }
+    :root { --ink: #fbf3df; --gold: #e2b04a; --panel: rgba(28, 20, 14, 0.55); --solid: rgba(24, 17, 11, 0.86); --line: rgba(226, 176, 74, 0.35); --head: Cinzel, serif; --body: Inter, system-ui, sans-serif; --track: 0.08em; }
+    :root[lang="fa"] { --head: Vazirmatn, Tahoma, sans-serif; --body: Vazirmatn, Tahoma, sans-serif; --track: 0; }
+    :root[lang="ja"] { --head: "Noto Serif JP", serif; --body: "Noto Sans JP", Inter, sans-serif; --track: 0.04em; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a130d; color: var(--ink); font-family: var(--body); }
+    canvas { display: block; touch-action: none; }
+    button { font: inherit; color: inherit; }
     .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); transition: opacity 0.4s; }
     body.nohud .hud { opacity: 0; }
+    body.nohud .hud * { pointer-events: none !important; }
     #title { top: 18px; left: 20px; }
-    #title h1 { margin: 0; font: 700 22px/1.1 Cinzel, serif; letter-spacing: 0.08em; color: var(--ink); }
-    #title p { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.06em; opacity: 0.85; }
+    #title h1 { margin: 0; font: 700 22px/1.2 var(--head); letter-spacing: var(--track); color: var(--ink); }
+    #title p { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.04em; opacity: 0.85; }
     #title .tod { color: var(--gold); }
+    #lang { display: flex; gap: 4px; margin-top: 9px; pointer-events: auto; direction: ltr; }
+    #lang button { font-size: 11px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); cursor: pointer; text-shadow: none; }
+    #lang button[data-lang="fa"] { font-family: Vazirmatn, sans-serif; }
+    #lang button[data-lang="ja"] { font-family: "Noto Sans JP", sans-serif; }
+    #lang button.on { background: var(--gold); color: #1a130d; border-color: var(--gold); }
     #keys { bottom: 18px; left: 20px; font-size: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; line-height: 1.75; backdrop-filter: blur(4px); }
-    #keys b { display: inline-block; min-width: 18px; padding: 0 5px; margin-right: 6px; border: 1px solid var(--line); border-radius: 4px; text-align: center; color: var(--gold); font-weight: 500; }
+    #keys b { display: inline-block; min-width: 18px; padding: 0 5px; margin-inline-end: 6px; border: 1px solid var(--line); border-radius: 4px; text-align: center; color: var(--gold); font-weight: 500; font-family: Inter, sans-serif; }
     #keys .m { opacity: 0.75; }
+    #keys b[data-k] { pointer-events: auto; cursor: pointer; }
+    #keys b[data-k]:hover { background: rgba(226, 176, 74, 0.18); }
     #stats { top: 18px; right: 20px; font-size: 12px; text-align: right; line-height: 1.6; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-variant-numeric: tabular-nums; }
-    #toast { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.96); font: 500 20px Cinzel, serif; letter-spacing: 0.08em; padding: 10px 22px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); opacity: 0; transition: opacity 0.35s, transform 0.35s; }
+    #modes { bottom: 18px; right: 20px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+    #modes button { pointer-events: auto; cursor: pointer; padding: 10px 16px; border-radius: 9px; border: 1px solid var(--gold); background: var(--solid); font: 600 15px var(--head); letter-spacing: var(--track); color: var(--gold); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); text-shadow: none; }
+    #modes button:hover { background: rgba(226, 176, 74, 0.2); }
+    body.m-envoy #modes, body.m-quiz #modes { display: none; }
+    #toast { top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.96); font: 500 20px var(--head); letter-spacing: var(--track); padding: 10px 22px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); opacity: 0; transition: opacity 0.35s, transform 0.35s; white-space: nowrap; }
     #toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #3a2a1c, #140e09 70%); z-index: 10; transition: opacity 0.9s; }
+    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 40%, #3a2a1c, #140e09 70%); z-index: 20; transition: opacity 0.9s; }
     #loader.done { opacity: 0; pointer-events: none; }
     #loader .box { width: min(420px, calc(100vw - 32px)); text-align: center; }
-    #loader h2 { font: 700 28px Cinzel, serif; letter-spacing: 0.12em; margin: 0 0 6px; color: var(--gold); }
+    #loader h2 { font: 700 28px var(--head); letter-spacing: 0.12em; margin: 0 0 6px; color: var(--gold); }
     #loader .sub { font-size: 13px; opacity: 0.75; margin-bottom: 22px; }
     #loader .track { height: 4px; background: rgba(255, 255, 255, 0.1); border-radius: 2px; overflow: hidden; }
     #load-bar { height: 100%; width: 0; background: linear-gradient(90deg, #b88a2e, #e2b04a); transition: width 0.3s; }
     #load-label { margin-top: 12px; font-size: 12px; opacity: 0.8; min-height: 1.2em; }
-    #place { position: fixed; left: 0; top: 0; z-index: 5; width: min(320px, calc(100vw - 24px)); padding: 12px 14px 13px; border-radius: 10px; background: rgba(24, 17, 11, 0.82); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity 0.18s, transform 0.18s; }
+    #place { position: fixed; left: 0; top: 0; z-index: 6; width: min(320px, calc(100vw - 24px)); box-sizing: border-box; padding: 12px 14px 13px; border-radius: 10px; background: var(--solid); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity 0.18s, transform 0.18s; }
     #place.on { opacity: 1; transform: none; }
-    #place.touch { pointer-events: auto; }
-    #place h3 { margin: 0 26px 2px 0; font: 700 17px/1.2 Cinzel, serif; letter-spacing: 0.05em; color: var(--gold); }
-    #place .sub { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.7; margin-bottom: 7px; }
-    #place .info { font-size: 13px; line-height: 1.5; margin: 0; }
-    #place .x { display: none; position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; background: none; color: var(--ink); font-size: 20px; line-height: 30px; cursor: pointer; opacity: 0.7; }
+    #place.touch.on { pointer-events: auto; }
+    #place h3 { margin: 0; margin-inline-end: 26px; margin-bottom: 2px; font: 700 17px/1.3 var(--head); letter-spacing: var(--track); color: var(--gold); }
+    #place .sub { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.7; margin-bottom: 7px; }
+    #place .info { font-size: 13px; line-height: 1.6; margin: 0; }
+    #place .x { display: none; position: absolute; top: 6px; inset-inline-end: 6px; width: 30px; height: 30px; border: 0; background: none; font-size: 20px; line-height: 30px; cursor: pointer; opacity: 0.7; }
     #place.touch .x { display: block; }
-    #keys b[data-k] { pointer-events: auto; cursor: pointer; }
-    #keys b[data-k]:hover { background: rgba(226, 176, 74, 0.18); }
+    /* mode panels: the journey's goal, the quiz question, and the centred dialog */
+    .panel { position: fixed; z-index: 7; box-sizing: border-box; background: var(--solid); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4); backdrop-filter: blur(6px); padding: 14px 16px; display: none; }
+    .panel.on { display: block; }
+    .panel h2 { margin: 0 0 6px; font: 700 22px/1.3 var(--head); letter-spacing: var(--track); color: var(--gold); }
+    .panel h3 { margin: 4px 0 6px; font: 700 17px/1.35 var(--head); letter-spacing: var(--track); color: var(--gold); }
+    .panel p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.6; }
+    .panel .hint { font-size: 12px; opacity: 0.7; }
+    .panel .top { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; font-variant-numeric: tabular-nums; }
+    .panel .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .panel .row button { cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--gold); background: var(--gold); color: #1a130d; font-weight: 500; font-size: 13px; }
+    .panel .row button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+    .panel .fb { font-weight: 500; }
+    .panel .fb.ok { color: #9fe08a; }
+    .panel .fb.no { color: #f0b08a; }
+    #mission, #quiz { top: 16px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); }
+    #mission.flash { animation: flash 0.9s; }
+    @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(226, 176, 74, 0.9); } 100% { box-shadow: 0 0 0 18px rgba(226, 176, 74, 0); } }
+    #dialog { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; }
+    #dialog.low { top: auto; bottom: 22px; transform: translateX(-50%); }
+    .nations { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 8px 0 10px; }
+    .nations button { cursor: pointer; text-align: start; padding: 10px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); display: grid; grid-template-columns: 14px 1fr; gap: 2px 8px; align-items: center; }
+    .nations button:hover { border-color: var(--gold); background: rgba(226, 176, 74, 0.12); }
+    .nations i { width: 14px; height: 14px; border-radius: 3px; grid-row: span 2; }
+    .nations b { font-weight: 500; font-size: 14px; }
+    .nations span { font-size: 11.5px; opacity: 0.7; grid-column: 2; }
+    #stick { position: fixed; z-index: 7; left: 22px; bottom: 26px; width: 128px; height: 128px; border-radius: 50%; background: rgba(28, 20, 14, 0.4); border: 1px solid var(--line); display: none; touch-action: none; }
+    #stick .knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(226, 176, 74, 0.8); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); pointer-events: none; }
     .touch-only { display: none; }
-    @media (hover: none) { .touch-only { display: block; } .mouse-only { display: none; } #keys b[data-k] { padding: 2px 8px; } }
-    @media (max-width: 640px) { #keys { font-size: 11px; left: 16px; bottom: 16px; } #title { left: 16px; } #stats { display: none; } #title h1 { font-size: 18px; } }
+    @media (hover: none) {
+      .touch-only { display: block; } .mouse-only { display: none; } #keys b[data-k] { padding: 2px 8px; }
+      body.m-envoy #stick { display: block; }
+      body.m-envoy #keys { display: none; }
+    }
+    @media (max-width: 640px) {
+      #keys { font-size: 11px; left: 16px; bottom: 16px; } #title { left: 16px; top: 14px; } #stats { display: none; } #title h1 { font-size: 18px; }
+      #modes { top: 14px; right: 16px; bottom: auto; } #modes button { padding: 8px 12px; font-size: 13px; }
+      body.m-envoy #title, body.m-quiz #title { display: none; }
+      #mission, #quiz { top: 10px; } .panel p { font-size: 13px; }
+    }
   </style>
 </head>
 <body>
   <div id="loader"><div class="box">
-    <h2>PĀRSA</h2>
-    <div class="sub">Takht-e Jamshid · the Achaemenid ceremonial capital, c. 340 BC</div>
+    <h2 data-i18n="loader.h2">PĀRSA</h2>
+    <div class="sub" data-i18n="loader.sub">Takht-e Jamshid · the Achaemenid ceremonial capital, c. 340 BC</div>
     <div class="track"><div id="load-bar"></div></div>
-    <div id="load-label">Preparing the plateau</div>
+    <div id="load-label" data-i18n="load.start">Preparing the plateau</div>
   </div></div>
-  <div id="title" class="hud"><h1>Persepolis</h1><p>Pārsa, c. 340 BC · <span class="tod" id="tod">Golden midday</span></p></div>
+  <div id="title" class="hud">
+    <h1 data-i18n="title.h1">Persepolis</h1>
+    <p><span data-i18n="title.sub">Pārsa, c. 340 BC</span> · <span class="tod" id="tod">Golden midday</span></p>
+    <div id="lang"><button data-lang="en">EN</button><button data-lang="fa">فارسی</button><button data-lang="ja">日本語</button></div>
+  </div>
   <div id="stats" class="hud">…</div>
   <div id="keys" class="hud">
-    <div class="mouse-only"><span class="m">Left drag</span> rotate · <span class="m">Right drag</span> pan · <span class="m">Scroll</span> zoom</div>
-    <div class="mouse-only"><span class="m">Hover</span> a building or person to learn about it</div>
-    <div class="touch-only"><span class="m">Drag</span> rotate · <span class="m">Two fingers</span> pan &amp; zoom · <span class="m">Tap</span> to learn more</div>
-    <div><b data-k="r">R</b>Re-centre on the Apadana</div>
-    <div><b data-k="f">F</b>Flyover</div>
-    <div><b data-k="t">T</b>Midday / sunset</div>
-    <div><b data-k="v">V</b>Cut away roofs <b data-k="h" style="margin-left:10px">H</b>Hide HUD</div>
+    <div class="mouse-only" data-i18n-html="keys.mouse"></div>
+    <div class="mouse-only" data-i18n-html="keys.hover"></div>
+    <div class="touch-only" data-i18n-html="keys.touch"></div>
+    <div><b data-k="r">R</b><span data-i18n="keys.r"></span></div>
+    <div><b data-k="f">F</b><span data-i18n="keys.f"></span></div>
+    <div><b data-k="t">T</b><span data-i18n="keys.t"></span></div>
+    <div><b data-k="v">V</b><span data-i18n="keys.v"></span> <b data-k="h" style="margin-inline-start:10px">H</b><span data-i18n="keys.h"></span></div>
   </div>
-  <div id="place"><button class="x" aria-label="Close">&times;</button><h3></h3><div class="sub"></div><p class="info"></p></div>
+  <div id="modes" class="hud"><button data-mode="envoy" data-i18n="mode.envoy">Envoy’s Journey</button><button data-mode="quiz" data-i18n="mode.quiz">Quiz</button></div>
+  <div id="place"><button class="x" data-i18n-label="ui.close" aria-label="Close">&times;</button><h3></h3><div class="sub"></div><p class="info"></p></div>
+  <div id="mission" class="panel"></div>
+  <div id="quiz" class="panel"></div>
+  <div id="dialog" class="panel"></div>
+  <div id="stick"><div class="knob"></div></div>
   <div id="toast" class="hud"></div>
   <script type="module" src="/src/main.js"></script>
 </body>

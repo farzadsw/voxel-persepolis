@@ -11,6 +11,11 @@ The whole site is generated at load time:
 
 Building positions follow Schmidt, *Persepolis I* (1953), Fig. 21.
 
+**Play**
+- **Envoy's Journey:** lead a Nowruz delegation of your chosen nation (Lydians, Ionians, Babylonians, Bactrians, Indians or Ethiopians). You walk up the cypress avenue and the Grand Stairway, through the Gate of All Nations and up the Apadana's north stair, to present your gift to Artaxerxes III on his throne. Gold markers show the way.
+- **Quiz, "Find it!":** eight clues per round; click or tap the place each one describes. Two points on the first try, one on the second, and after two misses the camera flies to the answer.
+- **Languages:** English, Persian (فارسی, right to left) and Japanese (日本語), for the interface, every place and person card, the journey and the quiz.
+
 ## Controls
 | Input | Action |
 |---|---|
@@ -18,6 +23,8 @@ Building positions follow Schmidt, *Persepolis I* (1953), Fig. 21.
 | Right drag / two fingers | Pan (two fingers also zoom) |
 | Scroll | Zoom |
 | Hover / tap | Name and history of a building, district or person |
+| WASD / arrows, Shift | Walk and run in the Envoy's Journey (on-screen joystick on phones) |
+| Esc | Leave the journey or quiz |
 | R | Re-centre on the Apadana |
 | F | Flyover |
 | T | Midday / sunset with glowing braziers |
@@ -26,7 +33,7 @@ Building positions follow Schmidt, *Persepolis I* (1953), Fig. 21.
 
 On a phone, tap the key badges in the corner panel.
 
-URL options: `?view=gate|stair|apadana|inside|throne|south|plain|market|tombs|top|camp|garrison`, `?tod=sunset`, `?roofs=0`, `?fly`, `?people=N`.
+URL options: `?lang=en|fa|ja`, `?mode=envoy|quiz`, `?view=gate|stair|apadana|inside|throne|south|plain|market|tombs|top|camp|garrison`, `?tod=sunset`, `?roofs=0`, `?fly`, `?people=N`.
 
 ## Run
 ```sh
@@ -41,3 +48,5 @@ npm run build    # static site in dist/
 - **World** (`src/terrain.js`, `src/terrace.js`, `src/lowercity.js`): terrain at 1 m, architecture at 0.5 m, and hero models such as columns, lamassu and trees as instanced meshes.
 - **Life** (`src/population.js`, `src/life.js`): citizens in a single InstancedMesh with Dijkstra routing, conversation pauses and processions.
 - **Info** (`src/places.js`): hover and tap picking marches the view ray through the voxel data and asks the planner who owns the cell.
+- **Modes** (`src/envoy.js`, `src/quiz.js`): the journey follows the citizens' waypoint graph and collides against the voxel grid (stairs, walls, head room). The quiz reuses the picker.
+- **Translations** (`src/i18n.js`): all text in three languages. Static HTML uses `data-i18n` keys.

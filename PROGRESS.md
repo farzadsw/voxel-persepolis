@@ -20,7 +20,14 @@
 - Key badges work as tap buttons; touch hint text; stats panel hidden on phones.
 - Public repo github.com/farzadsw/voxel-persepolis; live at https://persepolis.farzadsw.com/ (Caddy static site + access log counted by webstats).
 
+## Done (2026-11-28, evening)
+- Languages: English / Persian (RTL, Vazirmatn) / Japanese (Noto) for every UI string, loader step, place and person card, journey and quiz. Picker in the title block; remembered in localStorage; `?lang=`.
+- Envoy's Journey: choose 1 of 6 nations, walk (WASD/arrows/Shift, joystick on touch) from the avenue up the Grand Stairway, through the Gate, up the Apadana north stair to the enthroned king. Autopilot e2e completes it in ~40 s running.
+- Quiz "Find it!": 8 of 16 clues, 2/1/0 points, reveal flies the camera to the answer, best score saved.
+- Fixed a 0.5 m crack along the whole Grand Stairway block (terrain recess cut to whole metres, stone fill stopped at -179.5).
+
 ## Next
+- [ ] Game ideas kept for later: "The Poisoned King" hidden-role multiplayer (338 BC, Bagoas), talk-to-NPC with an LLM via a server proxy, timeline 518–330 BC / builder mode, Treasury heist (stealth past Immortal patrols).
 - [ ] Phone/low-GPU quality setting (pixel ratio, shadow map size, bloom off, fewer trees). About 7-8M tris/frame incl. shadows on the home view.
 - [ ] Generation takes ~7 s on the main thread: move meshing to a Web Worker if load time matters.
 - [ ] Polish: relief panels on the stair parapets follow the slope; more varied procession panels; interior details (thrones, hangings) for roofs-off views.

@@ -17,12 +17,15 @@ import * as M from './models.js';
 import { Population } from './population.js';
 import { Life } from './life.js';
 import { PlacePicker } from './places.js';
+import { t, setLang, onLang } from './i18n.js';
+import { Envoy } from './envoy.js';
+import { Quiz } from './quiz.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const tick = () => new Promise((r) => setTimeout(r, 0));
 async function step(label, pct, fn) {
-  $('load-label').textContent = label;
+  $('load-label').textContent = t('load.' + label);
   $('load-bar').style.width = `${pct}%`;
   await tick(); await tick();
   const t0 = performance.now();
@@ -137,8 +140,8 @@ const sunVec = new THREE.Vector3();
 function setMode(name, instant = false) {
   const cur = blendMode(tod.from, tod.to, ease(tod.k));
   tod = { from: cur, to: MODES[name], k: instant ? 1 : 0, cur: name };
-  toast(MODES[name].label);
-  $('tod').textContent = MODES[name].label;
+  toast(t('tod.' + name));
+  $('tod').textContent = t('tod.' + name);
 }
 const ease = (t) => t * t * (3 - 2 * t);
 
@@ -176,12 +179,12 @@ const enclosedMeshes = [];
 async function generate() {
   const planner = new Planner();
   const terrain = new Terrain();
-  await step('Raising Kuh-e Rahmat and the Marvdasht plain', 5, () => terrain.compute());
+  await step('terrain', 5, () => terrain.compute());
   const b = new Builder(terrain, planner);
-  await step('Cutting the Great Terrace & palaces', 18, () => buildTerrace(b));
-  await step('Laying out gardens, market and encampment', 32, () => buildLowerCity(b));
-  await step('Planting cypress and scrub', 40, () => scatterNature(b));
-  await step('Setting the stones', 46, () => {
+  await step('terrace', 18, () => buildTerrace(b));
+  await step('city', 32, () => buildLowerCity(b));
+  await step('plants', 40, () => scatterNature(b));
+  await step('stones', 46, () => {
     terrain.build();
     for (const [x0, y0, x1, y1, z0, z1] of b.terrainCarves ?? [])
       for (let x = Math.floor(x0); x < Math.ceil(x1); x++) for (let y = Math.floor(y0); y < Math.ceil(y1); y++)
@@ -208,7 +211,7 @@ async function generate() {
   let tris = 0;
   const matsT = makeVoxelMaterials(1, { edge: 0.1, jitter: 0.09 });
   const matsB = makeVoxelMaterials(0.5, { edge: 0.12, jitter: 0.12 });
-  await step('Meshing terrain voxels', 55, () => {
+  await step('meshT', 55, () => {
     const r = gridToMeshes(terrain.grid, matsT, { skipDown: true, region: 4 });
     r.meshes.forEach((m) => {
       const bb = m.geometry.boundingBox;
@@ -221,14 +224,14 @@ async function generate() {
     o.meshes.forEach((m) => scene.add(m)); tris += o.tris;
     console.log('[mesh] outer tris', o.tris);
   });
-  await step('Meshing architecture voxels', 70, () => {
+  await step('meshB', 70, () => {
     const r = gridToMeshes(b.G, matsB, { region: 4 });
     r.meshes.forEach((m) => scene.add(m)); tris += r.tris;
     const rr = gridToMeshes(b.R, matsB, { region: 4, skipDown: false });
     rr.meshes.forEach((m) => scene.add(m)); tris += rr.tris; roofMeshes = rr.meshes;
     console.log('[mesh] arch tris', r.tris, 'meshes', r.meshes.length, 'roof tris', rr.tris);
   });
-  await step('Carving columns, lamassu and reliefs', 82, () => { tris += buildInstances(b); });
+  await step('inst', 82, () => { tris += buildInstances(b); });
   // cells blocked by columns and trees (agents never stop to chat inside them)
   const blockedCells = new Set();
   for (const [name, list] of b.inst) {
@@ -237,12 +240,12 @@ async function generate() {
     for (const [x, y] of list) for (let dx = -rad; dx <= rad; dx += 0.5) for (let dy = -rad; dy <= rad; dy += 0.5) blockedCells.add(`${Math.floor(x + dx)},${Math.floor(y + dy)}`);
   }
   world.blocked = (x, y) => blockedCells.has(`${Math.floor(x)},${Math.floor(y)}`) || planner.kindAt(x, y) === 3;
-  await step('Waking the city', 92, () => {
+  await step('people', 92, () => {
     pop = new Population(world, { count: Number(params.get('people') ?? 330) });
     scene.add(pop.mesh);
     life = new Life(world, scene);
   });
-  await step('Lighting the braziers', 97, () => {
+  await step('light', 97, () => {
     envs.midday = makeEnv(MODES.midday);
     envs.sunset = makeEnv(MODES.sunset);
     scene.environment = envs.midday;
@@ -366,7 +369,9 @@ function push(m, k, v) { if (!m.has(k)) m.set(k, []); m.get(k).push(v); }
 // ---------------------------------------------------------------- input
 let roofsOn = params.get('roofs') !== '0';
 function action(k) {
-  if (k === 'r') { flyover = false; controls.autoRotate = false; tweenCamera(...VIEWS.home().map((v) => v.clone())); toast('Apadana & Grand Terrace'); }
+  if (envoy?.active && (k === 'r' || k === 'f')) { toast(t('toast.busy')); return; }
+  if (k === 'escape') { if (envoy?.active) envoy.exit(); else if (quiz?.active) quiz.exit(); else picker?.hide(); return; }
+  if (k === 'r') { flyover = false; controls.autoRotate = false; tweenCamera(...VIEWS.home().map((v) => v.clone())); toast(t('toast.home')); }
   if (k === 'f') {
     flyover = !flyover;
     controls.autoRotate = flyover;
@@ -375,34 +380,57 @@ function action(k) {
       const pos = FLY.target.clone().add(dir.multiplyScalar(FLY.dist)).setY(FLY.height);
       tweenCamera(pos, FLY.target, 2.2);
     }
-    toast(flyover ? 'Flyover on' : 'Flyover off');
+    toast(t(flyover ? 'toast.flyOn' : 'toast.flyOff'));
   }
   if (k === 't') setMode(tod.cur === 'midday' ? 'sunset' : 'midday');
-  if (k === 'v') { roofsOn = !roofsOn; roofMeshes.forEach((m) => (m.visible = roofsOn)); toast(roofsOn ? 'Roofs shown' : 'Roofs cut away: forest of columns'); }
+  if (k === 'v') { roofsOn = !roofsOn; roofMeshes.forEach((m) => (m.visible = roofsOn)); toast(t(roofsOn ? 'toast.roofsOn' : 'toast.roofsOff')); }
   if (k === 'h') document.body.classList.toggle('nohud');
 }
-window.addEventListener('keydown', (e) => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) action(e.key.toLowerCase()); });
+window.addEventListener('keydown', (e) => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLButtonElement && e.key === ' ')) action(e.key.toLowerCase()); });
 // the key badges double as buttons (phones have no keyboard)
 document.querySelectorAll('#keys b[data-k]').forEach((el) => el.addEventListener('click', () => action(el.dataset.k)));
 
+// ---------------------------------------------------------------- language
+document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+onLang(() => {
+  if (tod) $('tod').textContent = t('tod.' + tod.cur);
+  picker?.refresh();
+  if (envoy?.active) envoy.render();
+  quiz?.refresh();
+  hudT = 0;
+});
+
 // ---------------------------------------------------------------- place info (hover / tap)
-let picker = null, hover = null, hoverT = 0, down = null;
+let picker = null, envoy = null, quiz = null, hover = null, hoverT = 0, down = null;
 const cv = renderer.domElement;
 cv.addEventListener('pointermove', (e) => {
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > (e.pointerType === 'mouse' ? 5 : 12)) down.moved = true;
   if (e.pointerType === 'mouse') {
-    if (e.buttons) { picker?.hide(); hover = null; return; }
+    if (e.buttons) { if (!quiz?.locked) picker?.hide(); hover = null; return; }
     hover = { x: e.clientX, y: e.clientY, dirty: true };
-  } else if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) down.moved = true;
+  }
 });
-cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = null; picker?.hide(); } });
-cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, type: e.pointerType }; if (e.pointerType !== 'mouse') picker?.hide(); });
+cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = null; if (!quiz?.locked) picker?.hide(); } });
+cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; if (e.pointerType !== 'mouse' && !quiz?.active) picker?.hide(); });
 cv.addEventListener('pointerup', (e) => {
   const d = down; down = null;
-  if (!d || d.moved || e.pointerType === 'mouse' || performance.now() - d.t > 450 || !picker) return;
+  if (!d || d.moved || performance.now() - d.t > 450 || !picker) return;
+  // quiz: a click or tap is an answer
+  if (quiz?.active) { if (e.button === 0) quiz.answer(e.clientX, e.clientY); return; }
+  if (e.pointerType === 'mouse') return;
   // H hides the key buttons too, so on touch a tap on the open sky brings the HUD back
   if (!picker.show(e.clientX, e.clientY, true)) document.body.classList.remove('nohud');
 });
-controls.addEventListener('start', () => { camTween = null; });
+// quiz reveal: fly the camera to a footprint, then run `then`
+function focusRect([x0, y0, x1, y1], then) {
+  flyover = false; controls.autoRotate = false;
+  const c = new THREE.Vector3((x0 + x1) / 2, 14, -(y0 + y1) / 2);
+  const size = Math.max(x1 - x0, y1 - y0);
+  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+  const pos = c.clone().add(dir.multiplyScalar(size * 1.3 + 45)).setY(c.y + size * 0.8 + 40);
+  tweenCamera(pos, c, 1.4);
+  setTimeout(then, 1450);
+}
 
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
@@ -422,7 +450,7 @@ function updateShadowFrustum() {
 }
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
-  const t = clock.elapsedTime;
+  const time = clock.elapsedTime;
   if (tod.k < 1) { tod.k = Math.min(1, tod.k + dt / 2.5); }
   const mode = blendMode(tod.from, tod.to, ease(tod.k));
   applyMode(mode);
@@ -435,13 +463,14 @@ function frame() {
     if (camTween.k >= 1) camTween = null;
   }
   controls.autoRotateSpeed = 0.55;
+  if (envoy?.active) envoy.update(dt, time);
   controls.update(dt);
   updateShadowFrustum();
   const showIn = !roofsOn || camera.position.y < 42;
   for (const m of enclosedMeshes) m.visible = showIn;
-  if (pop) pop.update(dt, t);
-  if (life) life.update(dt, t);
-  else sharedUniforms.uTime.value = t;
+  if (pop) pop.update(dt, time);
+  if (life) life.update(dt, time);
+  else sharedUniforms.uTime.value = time;
   renderer.info.reset();
   composer.render(dt);
   // HUD
@@ -452,13 +481,19 @@ function frame() {
     hudT = 0.5;
     const ps = pop.stats();
     const info = renderer.info.render;
-    $('stats').innerHTML = `${fps.toFixed(0)} fps · ${(info.triangles / 1e6).toFixed(2)}M tris · ${info.calls} draws<br>${ps.active} citizens (${ps.walking} walking, ${ps.guards} Immortals)`;
+    $('stats').innerHTML = `<div dir="ltr">${fps.toFixed(0)} fps · ${(info.triangles / 1e6).toFixed(2)}M tris · ${info.calls} draws</div><div dir="auto">${t('stats.people', { n: ps.active, w: ps.walking, g: ps.guards })}</div>`;
     window.__perf = { fps, tris: info.triangles, calls: info.calls, ...ps };
   }
   if (picker && hover) {
     hoverT -= dt;
     // re-pick on mouse moves, and a few times a second while the camera drifts under a still mouse
-    if ((hover.dirty && hoverT <= 0) || hoverT < -0.25) { hover.dirty = false; hoverT = 0.05; picker.show(hover.x, hover.y, false); }
+    const modal = $('dialog').classList.contains('on');
+    if (modal || quiz?.locked) { /* keep what is shown */ }
+    else if ((hover.dirty && hoverT <= 0) || hoverT < -0.25) {
+      hover.dirty = false; hoverT = 0.05;
+      if (quiz?.active) picker.show(hover.x, hover.y, false, { card: false, people: false });
+      else picker.show(hover.x, hover.y, false);
+    }
   }
   picker?.update();
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
@@ -473,25 +508,35 @@ window.addEventListener('resize', () => {
 });
 
 (async () => {
-  const [p, t] = (VIEWS[params.get('view')] ?? VIEWS.home)();
-  camera.position.copy(p); controls.target.copy(t);
+  const [p0, t0] = (VIEWS[params.get('view')] ?? VIEWS.home)();
+  camera.position.copy(p0); controls.target.copy(t0);
   controls.update();
   try {
     await generate();
   } catch (e) {
-    $('load-label').textContent = 'Generation failed: ' + e.message;
+    $('load-label').textContent = t('load.fail', { e: e.message });
     console.error(e);
     throw e;
   }
   { const [p2, t2] = (VIEWS[params.get('view')] ?? VIEWS.home)(); camera.position.copy(p2); controls.target.copy(t2); controls.update(); }
   const startMode = params.get('tod') === 'sunset' ? 'sunset' : 'midday';
   tod = { from: MODES[startMode], to: MODES[startMode], k: 1, cur: startMode };
-  $('tod').textContent = MODES[startMode].label;
+  $('tod').textContent = t('tod.' + startMode);
   scene.environment = envs[startMode];
   roofMeshes.forEach((m) => (m.visible = roofsOn));
   if (params.has('fly')) { flyover = true; controls.autoRotate = true; }
   picker = new PlacePicker({ world, camera, scene, dom: renderer.domElement, getRoofs: () => roofsOn, getPeople: () => pop });
-  window.__pick = (x, y) => picker.pick(x, y);
+  window.__pick = (x, y, o) => picker.pick(x, y, o);
+  const home = () => { tweenCamera(...VIEWS.home().map((v) => v.clone())); };
+  quiz = new Quiz({ picker, focus: focusRect, overview: home, onExit: () => {}, onEnvoy: () => startEnvoy() });
+  envoy = new Envoy({ world, scene, camera, controls, pop, toast, onExit: (walked) => { if (walked) home(); }, onQuiz: () => startQuiz() });
+  function startEnvoy() { if (quiz.active) quiz.exit(); flyover = false; controls.autoRotate = false; camTween = null; picker.hide(); envoy.open(); }
+  function startQuiz() { if (envoy.active) envoy.exit(); flyover = false; controls.autoRotate = false; home(); quiz.start(); }
+  document.querySelector('[data-mode=envoy]').addEventListener('click', startEnvoy);
+  document.querySelector('[data-mode=quiz]').addEventListener('click', startQuiz);
+  window.__envoy = envoy; window.__quiz = quiz;
+  if (params.get('mode') === 'envoy') startEnvoy();
+  if (params.get('mode') === 'quiz') startQuiz();
   $('loader').classList.add('done');
   window.__ready = true;
   requestAnimationFrame(frame);

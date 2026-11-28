@@ -4,161 +4,42 @@
 import * as THREE from 'three';
 import { PLAIN, WORLD, B, inPoly } from './site.js';
 import { matClass } from './palette.js';
+import { t } from './i18n.js';
 
 // names = planner reservation names (the first one is the main footprint for the outline)
 // zones = plan rects [x0, y0, x1, y1] for districts the planner does not reserve as one item
 export const PLACES = [
-  {
-    id: 'stair', name: 'Grand Stairway', sub: 'Darius I, c. 515 BC',
-    info: 'Twin flights of 111 shallow steps, each barely 10 cm high, double back to climb the 12 m terrace wall. They were gentle enough for courtiers in long robes, and for horses, to ascend with dignity.',
-    names: ['Grand Stairway'],
-  },
-  {
-    id: 'gate', name: 'Gate of All Nations', sub: 'Xerxes I, c. 475 BC',
-    info: 'Every visitor entered here. Colossal bulls guard the west door and human-headed winged lamassu the east, beneath four 16.5 m columns. Xerxes’ trilingual inscription reads: “By the grace of Ahuramazda I built this Gate of All Lands.”',
-    names: ['Gate of All Nations'],
-  },
-  {
-    id: 'army', name: 'Army Street', sub: 'Processional way',
-    info: 'A walled road running east from the Gate of All Nations towards the Unfinished Gate and the Hall of 100 Columns, lined by guards on audience days.',
-    names: ['Army Street', 'Army Street south wall', 'Army Street north wall'],
-  },
-  {
-    id: 'apadana', name: 'Apadana', sub: 'Audience hall of Darius I, c. 515–465 BC',
-    info: 'The great audience hall: 72 columns almost 20 m tall, crowned with double bull and lion capitals, under a roof of Lebanese cedar. Gold and silver foundation tablets lay in its corners. Thousands could gather here before the King of Kings.',
-    names: ['Apadana'],
-  },
-  {
-    id: 'apadanaStair', name: 'Apadana Stairways', sub: 'The tribute reliefs',
-    info: 'Carved with delegations from 23 subject nations (Medes, Elamites, Lydians, Ionians, Bactrians, Indians, Ethiopians and more) bringing gifts at Nowruz, with ranks of Immortals and the lion attacking the bull.',
-    names: ['Apadana north stair', 'Apadana east stair'],
-  },
-  {
-    id: 'unfinished', name: 'Unfinished Gate', sub: 'Late Achaemenid, under construction',
-    info: 'A second great gatehouse meant to lead into the court of the Hall of 100 Columns. Its column drums still lay rough-cut in 330 BC, when Alexander arrived and building stopped for ever.',
-    names: ['Unfinished Gate'],
-  },
-  {
-    id: 'throne', name: 'Hall of 100 Columns', sub: 'Throne Hall, Xerxes I and Artaxerxes I, c. 470–450 BC',
-    info: 'The largest hall on the terrace, 68 m square with ten rows of ten columns. Its doorway reliefs show the king enthroned, carried on the raised hands of the subject peoples. It is thought to have received the army commanders.',
-    names: ['Hall of 100 Columns'],
-  },
-  {
-    id: 'tripylon', name: 'Tripylon', sub: 'Council Hall, Xerxes I',
-    info: 'A small triple-gated hall at the heart of the terrace that linked the public halls with the private palaces. Its stair reliefs show Persian and Median nobles climbing side by side.',
-    names: ['Tripylon', 'Tripylon stair'],
-  },
-  {
-    id: 'tachara', name: 'Tachara', sub: 'Palace of Darius I, c. 515 BC',
-    info: 'Darius’ own palace, walled in dark stone polished like a mirror, giving it the later name “Hall of Mirrors”. Its doorways show the king and his attendants. Artaxerxes III added the west stairway.',
-    names: ['Tachara', 'Tachara stair'],
-  },
-  {
-    id: 'hadish', name: 'Hadish', sub: 'Palace of Xerxes I',
-    info: '“Hadish” means dwelling in Old Persian. Xerxes’ palace stands on the highest part of the terrace, a 36-column hall with porticoes and stairways decorated with servants carrying food and animals for the royal table.',
-    names: ['Hadish', 'Hadish stair'],
-  },
-  {
-    id: 'palaceG', name: 'Palace G', sub: 'Attributed to Artaxerxes III',
-    info: 'A palace whose remains are mostly lost; fragments of its reliefs were reused in later buildings. It is often credited to Artaxerxes III, the king of this moment.',
-    names: ['Palace G'],
-  },
-  {
-    id: 'palaceH', name: 'Palace H', sub: 'Attributed to Artaxerxes I',
-    info: 'A palace in the south-west corner of the terrace, rebuilt more than once. Its stair reliefs were later moved and reused.',
-    names: ['Palace H'],
-  },
-  {
-    id: 'palaceD', name: 'Palace D', sub: 'Southern residence',
-    info: 'A smaller columned residence between the Hadish and the Harem, known only from its foundations.',
-    names: ['Palace D'],
-  },
-  {
-    id: 'harem', name: 'Harem of Xerxes', sub: 'Residential wing',
-    info: 'An L-shaped block of small columned apartments south of the Hadish, traditionally called the harem, probably the private quarters of the royal household. Part of it was rebuilt in the 1930s as the site museum.',
-    names: ['Harem', 'Stair to Harem'],
-  },
-  {
-    id: 'treasury', name: 'Treasury', sub: 'Darius I, enlarged by Xerxes',
-    info: 'A maze of thick-walled halls and courts, its roofs carried on hundreds of plastered wooden columns. It held two centuries of tribute: Plutarch says Alexander needed 10,000 mules and 5,000 camels to carry it away.',
-    names: ['Treasury', 'Stair to Treasury'],
-  },
-  {
-    id: 'tombN', name: 'Tomb of Artaxerxes II', sub: 'Rock-cut tomb, c. 358 BC',
-    info: 'Cut into the Kuh-e Rahmat above the terrace in the cross-shaped style of Darius at Naqsh-e Rostam. Above the door the king stands before a fire altar on a throne carried by the nations, beneath the winged disc.',
-    names: ['Tomb of Artaxerxes II'], z: 'tomb',
-  },
-  {
-    id: 'tombS', name: 'Tomb of Artaxerxes III', sub: 'Rock-cut tomb, prepared for the reigning king',
-    info: 'The southern tomb, carved for Artaxerxes III (reigned 358–338 BC). Inside the facade, a corridor leads to burial chambers cut deep into the rock.',
-    names: ['Tomb of Artaxerxes III'], z: 'tomb',
-  },
-  {
-    id: 'fort', name: 'Fortification Wall', sub: 'Mudbrick curtain wall',
-    info: 'A towered mudbrick rampart guarded the terrace where it meets the mountain. Diodorus describes a triple wall with brass gates around the royal citadel.',
-    names: ['Fortification'], outline: false,
-  },
-  {
-    id: 'garrison', name: 'Garrison Quarters', sub: 'Barracks of the guard',
-    info: 'Mudbrick barracks and yards behind the wall for the troops who guarded the terrace, among them the Immortals of the king’s bodyguard.',
-    names: ['Garrison barracks'],
-  },
-  {
-    id: 'avenue', name: 'Ceremonial Avenue', sub: 'Approach from the plain',
-    info: 'A broad avenue lined with cypresses leading across the Marvdasht plain to the foot of the Grand Stairway, the route of envoys and royal processions.',
-    names: ['Ceremonial avenue', 'Stair forecourt'],
-  },
-  {
-    id: 'garden', name: 'Pairidaeza', sub: 'Royal paradise garden',
-    info: 'A walled garden quartered by water channels into four beds (the chahar bagh), planted with cypress, pomegranate and fig. The Old Persian word pairidaeza, “walled around”, is the root of our word paradise.',
-    names: ['Chahar Bagh', 'Garden path', 'Garden feeder', 'Garden pavilion'], zones: [PLAIN.gardenN, PLAIN.gardenS],
-  },
-  {
-    id: 'canal', name: 'Royal Canal', sub: 'Irrigation of the plain',
-    info: 'Channels led water from the river Pulvar across the Marvdasht plain. Underground qanats and canals made this dry plain one of the empire’s richest farmlands.',
-    names: ['Royal canal'],
-  },
-  {
-    id: 'market', name: 'Bazaar', sub: 'Market of the lower town',
-    info: 'Stalls of cloth, pottery, grain and metalwork around a fountain square. Payment here was still mostly in silver by weight and in kind, though Darius had introduced the gold daric.',
-    names: ['Market stall', 'Market aisle', 'Market fountain square'], zones: [PLAIN.market],
-  },
-  {
-    id: 'admin', name: 'Administrative Quarter', sub: 'Offices and storerooms',
-    info: 'Mudbrick offices of the royal economy. Scribes recorded rations of barley, wine and beer for workers and travellers on clay tablets in Elamite: more than 30,000 of the Persepolis Fortification Tablets survive.',
-    names: ['Mudbrick office', 'Admin street', 'Admin lane'], zones: [PLAIN.admin],
-  },
-  {
-    id: 'royalTent', name: 'Royal Pavilion', sub: 'The king’s tent',
-    info: 'When the court travelled between Susa, Ecbatana, Babylon and Pārsa it lived in tents. The royal pavilion, hung with embroidered cloth, stands among the tents of the nobles.',
-    names: ['Royal pavilion'],
-  },
-  {
-    id: 'camp', name: 'Encampment', sub: 'Court and army on the plain',
-    info: 'Tents of nobles and soldiers with horse lines. At the great festivals the plain below the terrace filled with the retinues of satraps and envoys from across the empire.',
-    names: ['Noble pavilion', 'Tent', 'Horse lines'], zones: [PLAIN.camp],
-  },
+  { id: 'stair', names: ['Grand Stairway'] },
+  { id: 'gate', names: ['Gate of All Nations'] },
+  { id: 'army', names: ['Army Street', 'Army Street south wall', 'Army Street north wall'] },
+  { id: 'apadana', names: ['Apadana'] },
+  { id: 'apadanaStair', names: ['Apadana north stair', 'Apadana east stair'] },
+  { id: 'unfinished', names: ['Unfinished Gate'] },
+  { id: 'throne', names: ['Hall of 100 Columns'] },
+  { id: 'tripylon', names: ['Tripylon', 'Tripylon stair'] },
+  { id: 'tachara', names: ['Tachara', 'Tachara stair'] },
+  { id: 'hadish', names: ['Hadish', 'Hadish stair'] },
+  { id: 'palaceG', names: ['Palace G'] },
+  { id: 'palaceH', names: ['Palace H'] },
+  { id: 'palaceD', names: ['Palace D'] },
+  { id: 'harem', names: ['Harem', 'Stair to Harem'] },
+  { id: 'treasury', names: ['Treasury', 'Stair to Treasury'] },
+  { id: 'tombN', names: ['Tomb of Artaxerxes II'], z: 'tomb' },
+  { id: 'tombS', names: ['Tomb of Artaxerxes III'], z: 'tomb' },
+  { id: 'fort', names: ['Fortification'], outline: false },
+  { id: 'garrison', names: ['Garrison barracks'] },
+  { id: 'avenue', names: ['Ceremonial avenue', 'Stair forecourt'] },
+  { id: 'garden', names: ['Chahar Bagh', 'Garden path', 'Garden feeder', 'Garden pavilion'], zones: [PLAIN.gardenN, PLAIN.gardenS] },
+  { id: 'canal', names: ['Royal canal'] },
+  { id: 'market', names: ['Market stall', 'Market aisle', 'Market fountain square'], zones: [PLAIN.market] },
+  { id: 'admin', names: ['Mudbrick office', 'Admin street', 'Admin lane'], zones: [PLAIN.admin] },
+  { id: 'royalTent', names: ['Royal pavilion'] },
+  { id: 'camp', names: ['Noble pavilion', 'Tent', 'Horse lines'], zones: [PLAIN.camp] },
 ];
-const TERRACE = {
-  id: 'terrace', name: 'The Great Terrace', sub: 'Takht-e Jamshid, begun by Darius I c. 518 BC',
-  info: 'A 125,000 m² platform, partly cut from the mountain and partly built of huge limestone blocks held by iron clamps, rising 8–14 m above the plain. Its drains were cut before any palace was built.',
-};
-const MOUNTAIN = {
-  id: 'mountain', name: 'Kuh-e Rahmat', sub: 'The Mountain of Mercy',
-  info: 'The limestone range that backs the terrace. Its rock was quarried for the palaces, and the later kings had their tombs cut into its face.',
-};
-const PLAINP = {
-  id: 'plain', name: 'Marvdasht Plain', sub: 'The fertile plain of Pārsa',
-  info: 'Wheat and barley fields, orchards and villages fed by canals. The Persians’ homeland province, Pārsa, gave its name to Persia.',
-};
-const ROLE_INFO = {
-  guard: ['Immortal', 'Royal guard', 'One of the 10,000 “Immortals”, whose ranks were always kept full. The thousand of the king’s own bodyguard carried spears with golden pomegranates.'],
-  proc: ['Tribute delegation', 'Envoys bound for the Apadana', 'A delegation climbing to the Apadana with gifts for the king, led by a Persian usher, as carved on the stairway reliefs.'],
-  envoy: ['Foreign envoy', 'Visitor from a far satrapy', 'Ambassadors and delegates came from Egypt to India for audiences and the New Year festival.'],
-  noble: ['Persian noble', 'Courtier', 'Officials of the court in fine dyed robes: royal purple, crimson and lapis blue.'],
-  scribe: ['Scribe', 'Royal administration', 'Scribes kept the accounts of the palace economy on clay tablets in Elamite and on parchment in Aramaic.'],
-  citizen: ['Townsperson', 'Worker, craftsman or trader', 'Builders, stonemasons and traders, men and women, many from distant provinces, were paid in rations recorded on the Fortification Tablets.'],
-};
+// text for every place lives in i18n.js as 'place.<id>' = [name, subtitle, info]
+const TERRACE = { id: 'terrace' }, MOUNTAIN = { id: 'mountain' }, PLAINP = { id: 'plain' };
+export const placeText = (id) => t('place.' + id);
+const ROLE_KEYS = new Set(['guard', 'envoy', 'noble', 'scribe', 'citizen']);
 
 const byName = new Map();
 for (const p of PLACES) for (const n of p.names) byName.set(n, p);
@@ -288,25 +169,51 @@ export class PlacePicker {
     return best;
   }
 
-  pick(px, py) {
+  pick(px, py, { people = true } = {}) {
     const h = this.march(px, py);
-    const a = this.person(px, py, h?.t);
-    if (a) {
-      const [name, sub, info] = ROLE_INFO[a.proc ? 'proc' : a.role] ?? ROLE_INFO.citizen;
-      return { key: 'agent' + a.slot, name, sub, info, agent: a };
-    }
+    const a = people && this.person(px, py, h?.t);
+    if (a) return { key: 'agent' + a.slot, text: () => t('role.' + (a.proc ? 'proc' : ROLE_KEYS.has(a.role) ? a.role : 'citizen')), agent: a };
     if (!h) return null;
     const { p, rect } = this.lookup(h);
-    return { key: p.id + (rect ? rect.join(',') : ''), name: p.name, sub: p.sub, info: p.info, p, rect };
+    return { key: p.id + (rect ? rect.join(',') : ''), text: () => placeText(p.id), p, rect };
   }
 
-  show(px, py, touch) {
-    const r = this.pick(px, py);
+  // card = false: outline only (the quiz must not give the name away)
+  show(px, py, touch, { card = true, people = true } = {}) {
+    const r = this.pick(px, py, { people });
     if (!r) { this.hide(); return false; }
+    this.display(r, px, py, touch, card);
+    return true;
+  }
+
+  // the place with this id: its main footprint
+  rectFor(id) {
+    const p = PLACES.find((q) => q.id === id);
+    if (!p) return null;
+    if (p.zones) return { p, rect: p.zones[0] };
+    const it = this.world.planner.items.find((i) => i.name === p.names[0]);
+    return it ? { p, rect: it.rect } : null;
+  }
+  // outline a place by id and pin its card at a screen point (quiz reveal)
+  showPlace(id, px, py) {
+    const f = this.rectFor(id);
+    if (!f) return null;
+    this.display({ key: id + f.rect.join(','), text: () => placeText(id), p: f.p, rect: f.rect }, px, py, true, true);
+    return f;
+  }
+
+  // re-render the open card in the current language
+  refresh() { if (this.cur) this.fillCard(this.cur); }
+  fillCard(r) {
+    const [name, sub, info] = r.text();
+    this.card.querySelector('h3').textContent = name;
+    this.card.querySelector('.sub').textContent = sub;
+    this.card.querySelector('.info').textContent = info;
+  }
+
+  display(r, px, py, touch, card) {
     if (!this.cur || this.cur.key !== r.key) {
-      this.card.querySelector('h3').textContent = r.name;
-      this.card.querySelector('.sub').textContent = r.sub;
-      this.card.querySelector('.info').textContent = r.info;
+      this.fillCard(r);
       this.group.visible = !!r.rect;
       if (r.rect) {
         const [lo, hi] = this.extent(r.p, r.rect);
@@ -318,9 +225,8 @@ export class PlacePicker {
     }
     this.cur = r;
     this.card.classList.toggle('touch', !!touch);
-    this.card.classList.add('on');
-    this.place(px, py);
-    return true;
+    this.card.classList.toggle('on', card);
+    if (card) this.place(px, py);
   }
 
   place(px, py) {

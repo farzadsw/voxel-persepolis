@@ -32,6 +32,8 @@
 
 - Journey goal card collapses to a one-line bar (step · goal · distance) 10 s after each new step; toggle button ▴/▾, tap the bar to expand; each new step re-expands it and restarts the countdown.
 
+- Loading screen asks first: language (English / فارسی / 日本語) and quality, Normal (= high) or Light (= low), with the device's default marked Recommended and the last choice focused. Generation starts after the choice; `?q=` and `?shot` skip the question. Quality is applied with `applyQuality()` (pixel ratio, shadows, bloom pass, people) before anything is drawn; the canvas no longer requests MSAA (the composer's targets never used it).
+
 ## Next
 - [ ] Confirm on the owner's Android phone; if `diag?ev=lost` still appears with q=low, cut further for phones (skip outer ring / far chunks, fewer instanced trees, shorter shadow distance).
 - [ ] Game ideas kept for later: "The Poisoned King" hidden-role multiplayer (338 BC, Bagoas), talk-to-NPC with an LLM via a server proxy, timeline 518–330 BC / builder mode, Treasury heist (stealth past Immortal patrols).

@@ -4,6 +4,12 @@
 // (text) or data-i18n-html="key" (markup); applyDom() refreshes it after a switch.
 
 const en = {
+  'qual.choose': 'Choose graphics quality',
+  'qual.rec': 'Recommended',
+  'qual.high': 'Normal',
+  'qual.highD': 'Full detail with soft shadows and glow. For computers and recent phones.',
+  'qual.low': 'Light',
+  'qual.lowD': 'Faster and uses less memory. Best for phones and older computers.',
   'envoy.min': 'Minimise',
   'envoy.max': 'Show details',
   'credit.by': 'by Farzad Ahmadinejad',
@@ -155,6 +161,12 @@ const en = {
 };
 
 const fa = {
+  'qual.choose': 'کیفیت گرافیک را انتخاب کنید',
+  'qual.rec': 'پیشنهادی',
+  'qual.high': 'معمولی',
+  'qual.highD': 'جزئیات کامل با سایه‌های نرم و درخشش. برای رایانه و گوشی‌های جدید.',
+  'qual.low': 'سبک',
+  'qual.lowD': 'سریع‌تر و با مصرف حافظهٔ کمتر. مناسب گوشی و رایانه‌های قدیمی‌تر.',
   'envoy.min': 'کوچک کردن',
   'envoy.max': 'نمایش جزئیات',
   'credit.by': 'ساختهٔ فرزاد احمدی‌نژاد',
@@ -302,6 +314,12 @@ const fa = {
 };
 
 const ja = {
+  'qual.choose': '画質を選んでください',
+  'qual.rec': 'おすすめ',
+  'qual.high': '標準',
+  'qual.highD': 'やわらかな影と光の効果を含むフル品質。パソコンや新しいスマートフォン向け。',
+  'qual.low': '軽量',
+  'qual.lowD': '動作が速く、メモリ使用量も少なめ。スマートフォンや古いパソコン向け。',
   'envoy.min': '最小化',
   'envoy.max': '詳細を表示',
   'credit.by': '制作:Farzad Ahmadinejad',

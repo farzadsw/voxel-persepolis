@@ -38,13 +38,19 @@ async function step(label, pct, fn) {
 // Quality tier. Phones get less GPU memory per page than a desktop: 'low' halves the shadow
 // map, skips bloom and renders at a lower pixel ratio; 'min' also drops shadows. ?q= overrides.
 const coarse = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
-const Q = ['high', 'low', 'min'].includes(params.get('q')) ? params.get('q') : coarse ? 'low' : 'high';
-const QS = {
-  high: { dpr: 2, shadow: 4096, shadows: true, bloom: true, aa: true, people: 330 },
-  low: { dpr: 1.5, shadow: 2048, shadows: true, bloom: false, aa: false, people: 240 },
-  min: { dpr: 1, shadow: 1024, shadows: false, bloom: false, aa: false, people: 160 },
-}[Q];
-const renderer = new THREE.WebGLRenderer({ antialias: QS.aa, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
+// The loading screen asks (Normal = 'high', Light = 'low'); ?q= or a test run (?shot) skips the question.
+const Q_AUTO = coarse ? 'low' : 'high';
+const Q_PARAM = ['high', 'low', 'min'].includes(params.get('q')) ? params.get('q') : null;
+let Q = Q_PARAM ?? Q_AUTO;
+const TIERS = {
+  high: { dpr: 2, shadow: 4096, shadows: true, bloom: true, people: 330 },
+  low: { dpr: 1.5, shadow: 2048, shadows: true, bloom: false, people: 240 },
+  min: { dpr: 1, shadow: 1024, shadows: false, bloom: false, people: 160 },
+};
+let QS = TIERS[Q];
+// antialias stays off: everything is drawn through the composer's render targets, which have
+// no MSAA, so a multisampled canvas would only cost (phone) memory
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: params.has('shot') });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, QS.dpr));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -121,7 +127,35 @@ scene.add(farGround);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.3, 0.5, 0.92);
-if (QS.bloom) composer.addPass(bloom);
+composer.addPass(bloom);
+// apply a quality tier; called once the visitor has chosen, before anything is drawn
+function applyQuality(q) {
+  Q = q; QS = TIERS[q];
+  const dpr = Math.min(window.devicePixelRatio, QS.dpr);
+  renderer.setPixelRatio(dpr);
+  composer.setPixelRatio(dpr);
+  renderer.shadowMap.enabled = QS.shadows;
+  sun.castShadow = QS.shadows;
+  sun.shadow.mapSize.set(QS.shadow, QS.shadow);
+  bloom.enabled = QS.bloom;
+}
+applyQuality(Q);
+// loading screen: language + quality choice; resolves with the chosen tier
+function chooseQuality() {
+  if (Q_PARAM || params.has('shot')) return Promise.resolve(Q);
+  const box = document.getElementById('qual');
+  let last = null;
+  try { last = localStorage.getItem('persepolis.quality'); } catch { /* storage blocked */ }
+  box.querySelector(`[data-q="${Q_AUTO}"]`).classList.add('rec');
+  document.getElementById('loader').classList.add('asking');
+  const focus = box.querySelector(`[data-q="${last === 'high' || last === 'low' ? last : Q_AUTO}"]`);
+  focus.focus({ preventScroll: true });
+  return new Promise((res) => box.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
+    try { localStorage.setItem('persepolis.quality', b.dataset.q); } catch { /* storage blocked */ }
+    document.getElementById('loader').classList.remove('asking');
+    res(b.dataset.q);
+  })));
+}
 composer.addPass(new OutputPass());
 
 // ---------------------------------------------------------------- time of day
@@ -552,6 +586,8 @@ window.addEventListener('resize', () => {
   camera.position.copy(p0); controls.target.copy(t0);
   controls.update();
   try {
+    const q = await chooseQuality();
+    if (q !== Q) applyQuality(q);
     await generate();
   } catch (e) {
     $('load-label').textContent = t('load.fail', { e: e.message });
